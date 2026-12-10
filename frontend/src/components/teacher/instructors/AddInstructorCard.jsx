@@ -107,7 +107,7 @@ export default function AddInstructorCard({ inputRef, classes, onLookup, onAdd }
             type="text"
             value={value}
             onChange={onChange}
-            placeholder="e.g. INS-52740"
+            placeholder="e.g. INS0003"
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -126,7 +126,7 @@ export default function AddInstructorCard({ inputRef, classes, onLookup, onAdd }
             )}
           </button>
         </div>
-        <p id={hintId} className={styles.hint}>Instructor IDs start with INS- followed by 5 digits.</p>
+        <p id={hintId} className={styles.hint}>Instructor IDs start with INS followed by 4 digits.</p>
         {error ? (
           <p id={errorId} role="alert" className={styles.error}>
             <AlertIcon size={16} />

@@ -1,13 +1,13 @@
 // Small helpers for the teacher Instructors page.
 
-// "52740", "INS52740", "ins 52740" and "INS-52740" all become "INS-52740".
+// "7", "0007", "ins 0007", "INS-0007" and "INS0007" all become "INS0007" (the letters INS plus at least 4 digits).
 // Returns { id } when it is valid, or { error } with a message that is safe to show.
 export function normaliseInstructorId(raw) {
   const text = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '');
   if (!text) return { error: 'Enter an Instructor ID.' };
-  const match = /^(?:INS-?)?(\d{5})$/.exec(text);
-  if (!match) return { error: 'That doesn’t look like an Instructor ID. IDs look like INS-52740.' };
-  return { id: `INS-${match[1]}` };
+  const match = /^(?:INS-?)?(\d{1,6})$/.exec(text);
+  if (!match) return { error: 'That doesn’t look like an Instructor ID. IDs look like INS0003.' };
+  return { id: `INS${match[1].padStart(4, '0')}` };
 }
 
 // hasini.r@gmail.com -> ha••••@gmail.com (never the whole address)
@@ -41,3 +41,18 @@ export function formatAdded(value, now = new Date()) {
 }
 
 export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+// ISO date-time (or nothing) -> "Today", "Yesterday", "3 days ago", "2 weeks ago", "12 Oct 2026", or "Not yet".
+export function formatLastActive(value, now = new Date()) {
+  if (!value) return 'Not yet';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Not yet';
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) return plural(Math.floor(days / 7), 'week') + ' ago';
+  return formatAdded(value, now);
+}

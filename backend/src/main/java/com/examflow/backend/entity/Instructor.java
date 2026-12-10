@@ -46,6 +46,8 @@ public class Instructor {
 
     private LocalDateTime createdDateTime;
 
+    private LocalDateTime lastActiveDateTime;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "instructorSeq")
@@ -198,6 +200,14 @@ public class Instructor {
     }
     public void setCreatedDateTime(LocalDateTime createdDateTime) {
         this.createdDateTime = createdDateTime;
+    }
+
+    @Column(name = "lastActiveDateTime")
+    public LocalDateTime getLastActiveDateTime() {
+        return lastActiveDateTime;
+    }
+    public void setLastActiveDateTime(LocalDateTime lastActiveDateTime) {
+        this.lastActiveDateTime = lastActiveDateTime;
     }
 
 }

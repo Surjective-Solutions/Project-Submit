@@ -167,6 +167,16 @@ public class AuthenticateControllerManagerImpl implements AuthenticateController
         userLoginAuditRepository.save(audit);
     }
 
+    // "Last active" on the teacher's Instructors page. A failure here must never stop someone from logging in.
+    private void markInstructorActive(Instructor instructor) {
+        try {
+            instructor.setLastActiveDateTime(LocalDateTime.now());
+            instructorRepository.save(instructor);
+        } catch (Exception e) {
+            System.out.println("Could not record instructor activity: " + e.getMessage());
+        }
+    }
+
     @Override
     public LoginResponse loginInstrutor(String identifier, String password) {
 
@@ -177,6 +187,7 @@ public class AuthenticateControllerManagerImpl implements AuthenticateController
             if (passwordEncoder.matches(password, instructor.getFinalPassword())) {
                 String sessionId = refreshTokenControllerManager.issueRefreshToken(instructor.getInstructorSeq(), role, instructor.getContactNumber(), null);
                 String token = jwtUtil.generateToken(instructor.getContactNumber(), role, instructor.getInstructorSeq(), sessionId);
+                markInstructorActive(instructor);
                 System.out.println("Login successful");
                 loginResponse.setToken(token);
                 loginResponse.setRole(role);
@@ -195,6 +206,7 @@ public class AuthenticateControllerManagerImpl implements AuthenticateController
                 if (passwordEncoder.matches(password, instructor.getFinalPassword())) {
                     String sessionId = refreshTokenControllerManager.issueRefreshToken(instructor.getInstructorSeq(), role, instructor.getEmail(), null);
                     String token = jwtUtil.generateToken(instructor.getEmail(), role, instructor.getInstructorSeq(), sessionId);
+                    markInstructorActive(instructor);
                     System.out.println("Login successful");
                     loginResponse.setToken(token);
                     loginResponse.setRole(role);

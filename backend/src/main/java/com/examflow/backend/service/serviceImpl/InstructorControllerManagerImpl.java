@@ -261,7 +261,7 @@ public class InstructorControllerManagerImpl implements InstructorControllerMana
                 classesResponse.setClass_name(classes.getDisplayName());
                 classesResponse.setClass_year("2026");// Assuming class_year is hardcoded for now, you may want to replace this with actual data from the Classes entity
                 classesResponse.setSubject(classes.getSubjectName());
-                classesResponse.setMonthly_fee(classes.getMonthlyFee().toString());
+                classesResponse.setMonthly_fee(classes.getMonthlyFee() != null ? classes.getMonthlyFee().toString() : "0");
                 if (classes.getStatus() == 2) {
                     classesResponse.setStatus("ACTIVE");
                 } else if (classes.getStatus() == 0) {
@@ -282,9 +282,10 @@ public class InstructorControllerManagerImpl implements InstructorControllerMana
 
                 paper.setId(tutorPapers.getUploadPaperSeq().toString());
                 paper.setPaper_name(tutorPapers.getPaperName());
-                paper.setClass_name(tutorPapers.getClasses().getDisplayName());
-                paper.setClass_id(tutorPapers.getClasses().getClassSeq().toString());
-                paper.setMonth_label(tutorPapers.getClassPaymentRecord().getMonth().toString());
+                paper.setClass_name(tutorPapers.getClasses() != null ? tutorPapers.getClasses().getDisplayName() : null);
+                paper.setClass_id(tutorPapers.getClasses() != null ? tutorPapers.getClasses().getClassSeq().toString() : null);
+                paper.setMonth_label(tutorPapers.getClassPaymentRecord() != null && tutorPapers.getClassPaymentRecord().getMonth() != null
+                    ? tutorPapers.getClassPaymentRecord().getMonth().toString() : null);
                 paper.setNumber_of_questions(null);
                 paper.setUploaded_at(tutorPapers.getCreatedDateTime());
 
@@ -334,7 +335,8 @@ public class InstructorControllerManagerImpl implements InstructorControllerMana
                     SubmissionPaperInstructorTutorResponse submissionResponse = new SubmissionPaperInstructorTutorResponse();
                     submissionResponse.setId(submission.getPaperSubmissionSeq().toString());
                     submissionResponse.setStudent_name(submission.getStudent().getFirstName() + " " + submission.getStudent().getLastName());
-                    submissionResponse.setStudent_number(submission.getStudent().getStudentNo().toString());
+                    submissionResponse.setStudent_number(
+                        submission.getStudent().getStudentNo() != null ? submission.getStudent().getStudentNo() : "");
                     submissionResponse.setSubmitted_at(submission.getSubmissionDate());
                     submissionResponse.setGraded(submission.isGraded());
                     submissionResponse.setGraded_at(submission.getGradedDate());

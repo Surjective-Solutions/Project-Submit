@@ -327,7 +327,7 @@ public class InstructorControllerManagerImpl implements InstructorControllerMana
 
                     
                 }
-                paper.setQuestions(questionResponses);
+                paper.setQuestions(questionResponses);   
 
                 List<PaperSubmission> paperSubmissions = paperSubmissionRepository.findByUplaodpaperAndStatusSeq(tutorPapers, 2);
                 List<SubmissionPaperInstructorTutorResponse> submissionResponses = new ArrayList<>();

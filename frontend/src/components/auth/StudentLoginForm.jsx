@@ -5,14 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import GoogleIcon from './GoogleIcon';
 import { studentLoginSchema } from '@/lib/validations/student';
 import { studentLogin, verifyStudentDevice } from '@/lib/api-client';
 import {
@@ -23,15 +18,39 @@ import {
   saveDeviceId,
   canStoreDeviceId,
 } from '@/lib/auth';
+import styles from './studentLogin.module.css';
+
+// "Remember" keeps only the email / contact number for next time. The login itself stays per-tab
+// (sessionStorage), so closing the tab still signs the student out.
+const REMEMBER_KEY = 'syzygy.student.identifier';
+
+function readRemembered() {
+  try {
+    return localStorage.getItem(REMEMBER_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeRemembered(identifier, remember) {
+  try {
+    if (remember) localStorage.setItem(REMEMBER_KEY, identifier);
+    else localStorage.removeItem(REMEMBER_KEY);
+  } catch {
+    // storage blocked: nothing to remember, and nothing to tell the student
+  }
+}
 
 export default function StudentLoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [remember, setRemember] = useState(false);
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(studentLoginSchema),
@@ -45,7 +64,12 @@ export default function StudentLoginForm() {
     if (consumeAccountDeactivatedFlag()) {
       toast.error('Your account has been disabled. Please contact the institute.');
     }
-  }, []);
+    const saved = readRemembered();
+    if (saved) {
+      setValue('identifier', saved);
+      setRemember(true);
+    }
+  }, [setValue]);
 
   async function onSubmit(data) {
     setIsLoading(true);
@@ -79,6 +103,7 @@ export default function StudentLoginForm() {
         // the login token only allowed the device check; this one carries the session id
         sessionStorage.setItem('token', deviceCheck.token);
 
+        writeRemembered(data.identifier, remember);
         toast.success(result.message ?? 'Logged in successfully');
         router.push('/student/dashboard');
       } else {
@@ -95,106 +120,107 @@ export default function StudentLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {/* Email / phone */}
-      <div className="space-y-1.5">
-        <Label htmlFor="identifier">Email or contact number</Label>
-        <Input
-          id="identifier"
-          autoComplete="username"
-          placeholder="name@example.com or +94XXXXXXXXX"
-          aria-invalid={!!errors.identifier}
-          aria-describedby={errors.identifier ? 'identifier-error' : undefined}
-          {...register('identifier')}
-        />
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form}>
+      {/* Email / contact number */}
+      <div>
+        <div className={styles.fieldHead}>
+          <label htmlFor="identifier" className={styles.label}>
+            Email or contact number
+          </label>
+        </div>
+        <div className={styles.control}>
+          <User className={styles.icon} aria-hidden="true" />
+          <input
+            id="identifier"
+            autoComplete="username"
+            placeholder="name@example.com or +94XXXXXXXXX"
+            aria-invalid={!!errors.identifier}
+            aria-describedby={errors.identifier ? 'identifier-error' : undefined}
+            className={`${styles.input} ${errors.identifier ? styles.inputError : ''}`}
+            {...register('identifier')}
+          />
+        </div>
         {errors.identifier && (
-          <p id="identifier-error" className="text-xs text-destructive" role="alert">
+          <p id="identifier-error" className={styles.error} role="alert">
             {errors.identifier.message}
           </p>
         )}
       </div>
 
       {/* Password */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
-          <Link
-            href="/forgot-password"
-            className="text-xs text-gray-500 hover:text-gray-800 transition-colors"
-          >
+      <div>
+        <div className={styles.fieldHead}>
+          <label htmlFor="password" className={styles.label}>
+            Password
+          </label>
+          <Link href="/forgot-password" className={styles.forgot}>
             Forgot password?
           </Link>
         </div>
-        <div className="relative">
-          <Input
+        <div className={styles.control}>
+          <Lock className={styles.icon} aria-hidden="true" />
+          <input
             id="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder="Enter your password"
             aria-invalid={!!errors.password}
             aria-describedby={errors.password ? 'password-error' : undefined}
-            className="pr-10"
+            className={`${styles.input} ${styles.inputPassword} ${errors.password ? styles.inputError : ''}`}
             {...register('password')}
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors"
+            aria-pressed={showPassword}
+            className={styles.eye}
           >
-            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
           </button>
         </div>
         {errors.password && (
-          <p id="password-error" className="text-xs text-destructive" role="alert">
+          <p id="password-error" className={styles.error} role="alert">
             {errors.password.message}
           </p>
         )}
       </div>
 
+      {/* Remember */}
+      <label className={styles.check}>
+        <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+        Remember me
+      </label>
+
       {/* Submit */}
-      <Button
-        type="submit"
-        className="w-full h-9 bg-[#0f172a] text-white hover:bg-[#1e293b] active:bg-[#0f172a]"
-        disabled={isLoading}
-      >
-        {isLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-        Log in
-      </Button>
+      <button type="submit" className={styles.btn} disabled={isLoading}>
+        {isLoading ? (
+          <>
+            <Loader2 className={styles.spin} aria-hidden="true" />
+            Signing in…
+          </>
+        ) : (
+          <>
+            Sign in
+            <ArrowRight className={styles.arrow} aria-hidden="true" />
+          </>
+        )}
+      </button>
 
-      {/* Divider */}
-      <div className="relative flex items-center gap-3 py-1">
-        <Separator className="flex-1" />
-        <span className="text-xs text-gray-400">or</span>
-        <Separator className="flex-1" />
+      <div>
+        <p className={styles.register} style={{ marginTop: 0 }}>
+          New to Syzygy?{' '}
+          <Link href="/register" className={styles.link}>
+            Register for a class
+          </Link>
+        </p>
+        <p className={styles.instructor}>
+          Are you an instructor?{' '}
+          <Link href="/instructor/login" className={styles.link}>
+            Login here
+          </Link>
+        </p>
       </div>
-
-      {/* Google */}
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full h-9 gap-2"
-        onClick={() => toast.info('Google sign-in coming soon')}
-      >
-        <GoogleIcon />
-        Continue with Google
-      </Button>
-
-      {/* Sign up link */}
-      <p className="text-center text-sm text-gray-500">
-        Don&apos;t have an account?{' '}
-        <Link href="/register" className="font-semibold text-gray-900 hover:underline">
-          Sign up
-        </Link>
-      </p>
-
-      {/* Instructor link */}
-      <p className="text-center text-xs text-gray-400 pt-1">
-        Are you an instructor?{' '}
-        <Link href="/instructor/login" className="text-gray-500 hover:underline">
-          Login here
-        </Link>
-      </p>
     </form>
   );
 }

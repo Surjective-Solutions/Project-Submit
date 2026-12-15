@@ -96,7 +96,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 @container (min-width: 900px) {
-  /* live card | stat tiles | calendar. The first two keep your sizes; the third column is the calendar.
+  /* live card | exam countdown | calendar. The first two keep your sizes; the third column is the calendar.
      The minimums let the three share the space fairly on narrower windows. */
   .row1 {
     grid-template-columns: minmax(22rem, 400px) minmax(14rem, 250px) minmax(14rem, 270px);
@@ -454,49 +454,124 @@
   background: rgba(15, 33, 81, 0.65);
 }
 
-/* ───────── Stat tiles ───────── */
+/* ───────── Exam countdown ───────── */
 
-.stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@container (min-width: 560px) and (max-width: 899px) {
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.stat {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'chip label'
-    'chip value'
-    'chip note';
-  column-gap: 0.9rem;
-  align-content: center;
+.exam {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
   min-width: 0;
-  padding: 0.45rem 0.9rem;
+  padding: 1.1rem 1.1rem 1.15rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: #fff;
+  border-radius: 22px;
+  background: linear-gradient(165deg, #ffffff 0%, #eef3fd 100%);
   box-shadow: var(--card-shadow);
 }
-/* tiles side by side (tablet): chip on top, text below */
-@container (min-width: 560px) and (max-width: 899px) {
-  .stat {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'chip'
-      'label'
-      'value'
-      'note';
+.examHead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.examTitle {
+  margin: 0;
+  font-family: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--navy);
+}
+.examBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.examCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0;
+}
+.examNum {
+  font-family: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--navy);
+}
+.examUnit {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.examWord {
+  font-family: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--navy);
+}
+.examDate {
+  margin: 0.7rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px dashed #c9d3ea;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.examNote {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.examCount + .examNote {
+  margin-top: 0.5rem;
+}
+.examLoading {
+  min-height: 11rem;
+}
+.examSkeleton {
+  flex: 1;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #e8eefb 0%, #f3f6fd 50%, #e8eefb 100%);
+  background-size: 200% 100%;
+  animation: sd-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes sd-shimmer {
+  to {
+    background-position: -200% 0;
   }
 }
-.stat > .chip {
+@media (prefers-reduced-motion: reduce) {
+  .examSkeleton {
+    animation: none;
+  }
+}
+/* below the three-column layout the card has the full width: text on the left, the count on the right */
+@container (min-width: 560px) and (max-width: 899px) {
+  .exam {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+  .examBody {
+    flex: none;
+    align-items: flex-end;
+    text-align: right;
+  }
+  .examCount {
+    justify-content: flex-end;
+  }
+}
+
+/* ───────── Icon chips ───────── */
+
+.chip {
   grid-area: chip;
   align-self: center;
 }
@@ -524,43 +599,6 @@
   background: var(--green-bg);
   color: var(--green);
 }
-.statLabel {
-  grid-area: label;
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--muted);
-}
-.statValue {
-  grid-area: value;
-  margin: 0;
-  font-family: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--navy);
-}
-.statSuffix {
-  margin-left: 0.1rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-.paid {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--green);
-}
-.statNote {
-  grid-area: note;
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
 /* ───────── Subject labels ───────── */
 
 .subject {

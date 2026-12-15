@@ -1,0 +1,594 @@
+/* Student Live classes page. Same colours as the student dashboard. */
+
+.page {
+  --navy: #154093;
+  --navy-deep: #0f2151;
+  --red: #ed1e28;
+  --red-ink: #b4161f;
+  --cyan-ink: #0b6a86;
+  --yellow: #f7df46;
+  --line: #e3e9f5;
+  --muted: #5b6788;
+  --ink: #1c2540;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1100px;
+  color: var(--ink);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--navy-deep);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* tabs + class filter */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+  background: #eef2fb;
+  color: var(--navy);
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--navy);
+  color: #fff;
+}
+
+.tabCount {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(21, 64, 147, 0.1);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tabActive .tabCount {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tab:focus-visible,
+.select:focus-visible,
+.joinButton:focus-visible,
+.joinLive:focus-visible {
+  outline: 3px solid rgba(36, 165, 204, 0.55);
+  outline-offset: 2px;
+}
+
+.select {
+  height: 40px;
+  min-width: 220px;
+  max-width: 100%;
+  padding: 0 36px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.notice {
+  margin: -8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--cyan-ink);
+}
+
+.notice:empty {
+  display: none;
+}
+
+/* groups */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.groupHeading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emptyBox {
+  padding: 36px 20px;
+  border: 1px dashed #c9d3ea;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* The sessions on right now. The cards are the size of the dashboard's live card (22rem to 400px wide) and as many
+   fit in a row as the width allows. */
+.liveGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 400px));
+  justify-content: start;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.liveCard {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 24px;
+  color: #fff;
+  background: radial-gradient(120% 90% at 8% 0%, rgba(36, 165, 204, 0.22) 0%, transparent 55%),
+    linear-gradient(150deg, #164c97 0%, #0f2151 100%);
+  box-shadow: 0 14px 34px rgba(15, 33, 81, 0.22);
+}
+
+/* the dashboard's sky: sun, dashed rings, a red dot and a few stars (used when the class has no image) */
+.liveArt {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.liveSun {
+  position: absolute;
+  top: 0.9rem;
+  right: 1.1rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 9999px;
+  background: var(--yellow);
+  box-shadow: 0 0 24px 8px rgba(247, 223, 70, 0.5), 0 0 60px 20px rgba(247, 223, 70, 0.18);
+}
+
+.liveRing1,
+.liveRing2 {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px dashed rgba(36, 165, 204, 0.55);
+}
+
+.liveRing1 {
+  top: -3rem;
+  right: -3.5rem;
+  width: 10rem;
+  height: 10rem;
+}
+
+.liveRing2 {
+  top: -0.4rem;
+  right: -0.9rem;
+  width: 6rem;
+  height: 6rem;
+  border-color: rgba(36, 165, 204, 0.4);
+}
+
+.liveStar {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: #fff;
+  opacity: 0.5;
+}
+
+.liveStarA {
+  right: 36%;
+  top: 14%;
+}
+
+.liveStarB {
+  right: 16%;
+  bottom: 22%;
+}
+
+.liveStarC {
+  right: 8%;
+  bottom: 12%;
+  background: var(--yellow);
+}
+
+/* the class image as the card background, under a navy shade so the white text reads on any picture */
+.livePhoto {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+}
+
+.liveShade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(15, 33, 81, 0.88) 0%, rgba(15, 33, 81, 0.78) 28rem, rgba(15, 33, 81, 0.22) 100%);
+}
+
+.liveBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.1rem;
+}
+
+.liveTop {
+  display: flex;
+  align-items: center;
+  padding-right: 3rem;
+}
+
+.liveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.liveHasPhoto .liveBadge {
+  background: rgba(15, 33, 81, 0.65);
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--red);
+  box-shadow: 0 0 0 0 rgba(237, 30, 40, 0.7);
+  animation: livePulse 1.8s ease-out infinite;
+}
+
+@keyframes livePulse {
+  to {
+    box-shadow: 0 0 0 9px rgba(237, 30, 40, 0);
+  }
+}
+
+.liveTitle {
+  max-width: 34ch;
+  margin: 0.55rem 0 0;
+  font-family: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.liveMeta {
+  margin: 0.3rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.liveTime {
+  margin: 0.55rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.liveHasPhoto .liveTitle,
+.liveHasPhoto .liveMeta,
+.liveHasPhoto .liveTime {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.liveActions {
+  margin-top: 0.8rem;
+}
+
+.joinLive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--yellow);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--navy-deep);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.joinLive:hover {
+  background: #fbe964;
+}
+
+.joinLive:active {
+  transform: translateY(1px);
+}
+
+.joinLive:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* a session in a list */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.rowDim {
+  background: #fafbfe;
+}
+
+.rowDim .rowTitle {
+  color: #4a5575;
+}
+
+.dateTile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 58px;
+  border-radius: 12px;
+  background: #eef2fb;
+  color: var(--navy);
+}
+
+.dateMonth {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dateDay {
+  font-size: 22px;
+  line-height: 1.05;
+  font-weight: 700;
+}
+
+.rowInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--navy-deep);
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.rowTime {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.rowTime svg {
+  flex: none;
+  color: var(--navy);
+}
+
+.rowLength {
+  color: var(--muted);
+}
+
+.rowSide {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chipSoon {
+  background: #e0f4fa;
+  color: var(--cyan-ink);
+}
+
+.chipUpcoming {
+  background: #eef2fb;
+  color: var(--navy);
+}
+
+.chipEnded {
+  background: #eff1f5;
+  color: var(--muted);
+}
+
+.chipCancelled {
+  background: #fde8ea;
+  color: var(--red-ink);
+}
+
+.joinButton {
+  height: 38px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--red);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.joinButton:hover {
+  background: var(--red-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
+  }
+
+  .joinLive:active {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .rowInfo {
+    flex-basis: calc(100% - 70px);
+  }
+
+  .rowSide {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .joinButton {
+    height: 44px;
+    flex: 1;
+  }
+
+  .select,
+  .tab {
+    height: 44px;
+  }
+
+  .filter,
+  .select {
+    width: 100%;
+  }
+
+  .tabs {
+    width: 100%;
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+  }
+}

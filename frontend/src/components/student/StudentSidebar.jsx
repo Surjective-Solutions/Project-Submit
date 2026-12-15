@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams, usePathname } from 'next/navigation';
-import { LayoutDashboard, BookOpen, User, GraduationCap, BarChart2, CalendarDays, HelpCircle, LogOut, Library } from 'lucide-react';
+import { LayoutDashboard, BookOpen, User, GraduationCap, BarChart2, CalendarDays, HelpCircle, LogOut, Library, Radio } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getTokenPayload } from '@/lib/auth';
 import { getStudentById, logoutSession } from '@/lib/api-client';
@@ -40,6 +40,14 @@ const NAV_ITEMS = [
     activeBg: 'rgba(184,255,143,0.13)',
   },
   {
+    label: 'Live Classes',
+    section: 'live-classes',
+    href: '/student/live-classes',
+    icon: Radio,
+    accent: '#F87171',
+    activeBg: 'rgba(248,113,113,0.14)',
+  },
+  {
     label: 'Account',
     section: 'account',
     icon: User,
@@ -68,12 +76,12 @@ const NAV_ITEMS = [
     activeBg: 'rgba(196,181,253,0.14)',
   },
   {
-  label: 'Study Packs',
-  section: 'study-packs',
-  href: '/student/study-packs',
-  icon: Library,
-  accent: '#FDBA74',
-  activeBg: 'rgba(253,186,116,0.14)',
+    label: 'Study Packs',
+    section: 'study-packs',
+    href: '/student/study-packs',
+    icon: Library,
+    accent: '#FDBA74',
+    activeBg: 'rgba(253,186,116,0.14)',
   },
   {
     label: 'Help',
@@ -108,13 +116,15 @@ export default function StudentSidebar() {
 
   const activeSection = pathname.includes('/student/study-packs')
     ? 'study-packs'
-    : pathname.includes('/dashboard/overview')
-      ? 'overview'
-      : pathname.includes('/dashboard/classes/')
-        ? 'classes'
-        : pathname.includes('/dashboard/teachers/')
-          ? 'teachers'
-          : searchParams.get('section') ?? 'classes';
+    :pathname.includes('/student/live-classes') 
+      ? 'live-classes'
+      : pathname.includes('/dashboard/overview')
+        ? 'overview'
+        : pathname.includes('/dashboard/classes/')
+          ? 'classes'
+          : pathname.includes('/dashboard/teachers/')
+            ? 'teachers'
+            : searchParams.get('section') ?? 'classes';
 
   const [student, setStudent] = useState(null);
 

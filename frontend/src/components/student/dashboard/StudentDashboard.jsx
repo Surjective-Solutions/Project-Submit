@@ -2,17 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CalendarCheck,
-  Check,
-  ClipboardCheck,
-  Download,
-  FileText,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, Check, Download, FileText } from 'lucide-react';
 
 import DashboardCalendar from './DashboardCalendar';
+import ExamCountdown from './ExamCountdown';
+import { levelFromStudent } from './examDates';
 import { getTokenPayload } from '@/lib/auth';
 import { getStudentById } from '@/lib/api-client';
 import {
@@ -21,7 +15,6 @@ import {
   links,
   nextClass,
   recentMarks,
-  stats,
   student,
   subjects,
   totalStudents,
@@ -30,11 +23,6 @@ import {
 } from './studentDashboardData';
 import styles from './studentDashboard.module.css';
 
-const STAT_ICONS = {
-  attendance: { Icon: CalendarCheck, chip: 'chipCyan' },
-  papers: { Icon: ClipboardCheck, chip: 'chipYellow' },
-  fees: { Icon: Wallet, chip: 'chipGreen' },
-};
 const FILE_CHIPS = ['chipCyan', 'chipYellow', 'chipPink'];
 
 function SubjectLabel({ subject }) {
@@ -61,6 +49,9 @@ export default function StudentDashboard() {
   // today's date, greeting and the student's name are only known in the browser, so they are filled in after mount
   const [now, setNow] = useState(null);
   const [firstName, setFirstName] = useState('');
+  // the exam level the student chose at registration (for the countdown card)
+  const [examLevel, setExamLevel] = useState(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   useEffect(() => {
     setNow(new Date());
@@ -70,9 +61,14 @@ export default function StudentDashboard() {
         const payload = getTokenPayload();
         if (!payload?.userSeq) return;
         const data = await getStudentById(payload.userSeq);
-        if (alive) setFirstName((data?.first_name ?? '').trim());
+        if (alive) {
+          setFirstName((data?.first_name ?? '').trim());
+          setExamLevel(levelFromStudent(data));
+        }
       } catch {
-        /* keep the plain greeting */
+        /* keep the plain greeting; the countdown card then says the exam level is not set */
+      } finally {
+        if (alive) setProfileLoaded(true);
       }
     })();
     return () => {
@@ -108,7 +104,7 @@ export default function StudentDashboard() {
 
       </header>
 
-      {/* ───── Row 1: next live class + stats ───── */}
+      {/* ───── Row 1: next live class + exam countdown + calendar ───── */}
       <section className={`${styles.row} ${styles.row1} ${styles.rise}`} style={{ '--d': 80 }} aria-label="Today at a glance">
         <article className={`${styles.hero} ${hasPhoto ? styles.heroHasPhoto : ''}`}>
           {hasPhoto ? (
@@ -156,32 +152,7 @@ export default function StudentDashboard() {
           </div>
         </article>
 
-        <ul className={styles.stats}>
-          {stats.map((s) => {
-            const { Icon, chip } = STAT_ICONS[s.id];
-            return (
-              <li key={s.id} className={styles.stat}>
-                <span className={`${styles.chip} ${styles[chip]}`} aria-hidden="true">
-                  <Icon size={20} />
-                </span>
-                <p className={styles.statLabel}>{s.label}</p>
-                <p className={styles.statValue}>
-                  {s.paid ? (
-                    <span className={styles.paid}>
-                      <Check size={22} strokeWidth={3} aria-hidden="true" /> {s.value}
-                    </span>
-                  ) : (
-                    <>
-                      {s.value}
-                      {s.valueSuffix ? <span className={styles.statSuffix}>{s.valueSuffix}</span> : null}
-                    </>
-                  )}
-                </p>
-                <p className={styles.statNote}>{s.note}</p>
-              </li>
-            );
-          })}
-        </ul>
+        <ExamCountdown level={examLevel} now={now} loading={!profileLoaded} />
 
         <DashboardCalendar classDates={classDates} />
       </section>

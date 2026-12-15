@@ -22,6 +22,7 @@ public class StudentResponse {
     private String district;
     private String profile_photo_url;
     private String status;
+    private Integer exam_year;
 
     public Integer getId() {
         return id;
@@ -165,6 +166,13 @@ public class StudentResponse {
 
     public void setContact_number(String contact_number) {
         this.contact_number = contact_number;
+    }
+
+    public Integer getExam_year() {
+        return exam_year;
+    }
+    public void setExam_year(Integer exam_year) {
+        this.exam_year = exam_year;
     }
 
 }

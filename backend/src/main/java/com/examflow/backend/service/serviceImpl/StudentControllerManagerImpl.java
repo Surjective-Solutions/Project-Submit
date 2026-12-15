@@ -155,6 +155,7 @@ public class StudentControllerManagerImpl implements StudentControllerManager {
             studentResponse.setEmail(student.getEmail());
             studentResponse.setGender(student.getGender());
             studentResponse.setGrade(student.getGrade());
+            studentResponse.setExam_year(student.getExamYear());
             studentResponse.setContact_number(student.getContactNumber());
             studentResponse.setWhatsapp_number(student.getWhatsappNumber());
             studentResponse.setSchool_name(student.getSchoolName());
@@ -412,6 +413,7 @@ public class StudentControllerManagerImpl implements StudentControllerManager {
         studentResponse.setEmail(student.getEmail());
         studentResponse.setGender(student.getGender());
         studentResponse.setGrade(student.getGrade());
+        studentResponse.setExam_year(student.getExamYear());
         studentResponse.setContact_number(student.getContactNumber());
         studentResponse.setWhatsapp_number(student.getWhatsappNumber());
         studentResponse.setSchool_name(student.getSchoolName());

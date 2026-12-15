@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams, usePathname } from 'next/navigation';
-import { LayoutDashboard, BookOpen, User, GraduationCap, BarChart2, CalendarDays, HelpCircle, LogOut } from 'lucide-react';
+import { LayoutDashboard, BookOpen, User, GraduationCap, BarChart2, CalendarDays, HelpCircle, LogOut, Library } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getTokenPayload } from '@/lib/auth';
 import { getStudentById, logoutSession } from '@/lib/api-client';
@@ -68,6 +68,14 @@ const NAV_ITEMS = [
     activeBg: 'rgba(196,181,253,0.14)',
   },
   {
+  label: 'Study Packs',
+  section: 'study-packs',
+  href: '/student/study-packs',
+  icon: Library,
+  accent: '#FDBA74',
+  activeBg: 'rgba(253,186,116,0.14)',
+  },
+  {
     label: 'Help',
     section: 'help',
     icon: HelpCircle,
@@ -98,13 +106,15 @@ export default function StudentSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
 
-  const activeSection = pathname.includes('/dashboard/overview')
-    ? 'overview'
-    : pathname.includes('/dashboard/classes/')
-      ? 'classes'
-      : pathname.includes('/dashboard/teachers/')
-        ? 'teachers'
-        : searchParams.get('section') ?? 'classes';
+  const activeSection = pathname.includes('/student/study-packs')
+    ? 'study-packs'
+    : pathname.includes('/dashboard/overview')
+      ? 'overview'
+      : pathname.includes('/dashboard/classes/')
+        ? 'classes'
+        : pathname.includes('/dashboard/teachers/')
+          ? 'teachers'
+          : searchParams.get('section') ?? 'classes';
 
   const [student, setStudent] = useState(null);
 

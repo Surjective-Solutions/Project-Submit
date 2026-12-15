@@ -105,7 +105,7 @@ export default function StudentLoginForm() {
 
         writeRemembered(data.identifier, remember);
         toast.success(result.message ?? 'Logged in successfully');
-        router.push('/student/dashboard');
+        router.push('/student/dashboard/overview');
       } else {
         toast.error(result.message ?? 'Invalid credentials');
       }

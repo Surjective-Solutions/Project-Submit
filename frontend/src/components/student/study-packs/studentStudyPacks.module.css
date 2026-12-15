@@ -1,0 +1,465 @@
+/* Only what the student Study Packs page adds on top of the admin / teacher study packs styles
+   (components/admin/study-packs/study-packs.module.css and PackDetail.css, which it reuses). */
+
+/* the card's button: outlined like Edit in the admin account; solid navy when the pack is already owned */
+.viewButton {
+  min-width: 72px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1.5px solid var(--syz-blue, #223385);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--syz-blue, #223385);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.viewButton:hover {
+  background: #eef0f8;
+}
+
+.viewButtonSolid,
+.viewButtonSolid:hover {
+  background: var(--syz-blue, #223385);
+  color: #fff;
+}
+
+.viewButton:focus-visible,
+.playButton:focus-visible,
+.linkButton:focus-visible {
+  outline: 3px solid rgba(8, 165, 225, 0.45);
+  outline-offset: 2px;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--syz-blue, #223385);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* inside the detail view */
+.banner {
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #dff5e6;
+  color: #14663a;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.bannerExpired {
+  background: #fdf9dc;
+  color: #5c4e00;
+}
+
+.playButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #eef0f8;
+  color: #3940a0;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.playButton:hover {
+  background: #dfe3f4;
+}
+
+.lock {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #9aa0b4;
+}
+
+.note {
+  margin: 14px 0 0;
+  min-height: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #0b4f6e;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* payment: choose online or bank transfer, then the bank details and the slip */
+.payBox {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1.5px solid #dadfe9;
+  border-radius: 14px;
+  background: #fbfbfd;
+  outline: none;
+  scroll-margin-top: 16px;
+}
+
+.payBox :global(.pd-actions) {
+  margin-top: 16px;
+}
+
+.payTitle {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2430;
+}
+
+.methodGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.method {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1.5px solid #dadfe9;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  color: #1f2430;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.method:hover:not(:disabled) {
+  border-color: var(--syz-blue, #223385);
+  background: #f6f7fc;
+}
+
+.method:focus-visible {
+  outline: 3px solid rgba(8, 165, 225, 0.45);
+  outline-offset: 2px;
+}
+
+.method:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.methodIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eef0f8;
+  color: var(--syz-blue, #223385);
+}
+
+.methodText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.methodName {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.methodSub {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5b6178;
+}
+
+.bankGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* one bank account: the bank's logo on the left, its name and the account details beside it */
+.bankCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--syz-border, #e3e6ee);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.bankLogo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+}
+
+.bankLogo img {
+  display: block;
+  max-width: 100%;
+  max-height: 60px;
+  object-fit: contain;
+}
+
+.bankInitials {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #eef0f8;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--syz-blue, #223385);
+}
+
+.bankInfo {
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #0d0d0d;
+  overflow-wrap: anywhere;
+}
+
+.bankInfo p {
+  margin: 0;
+}
+
+.bankName {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #5450ff;
+}
+
+.bankList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0 0;
+}
+
+.bankList dt {
+  font-size: 12.5px;
+  color: #7c828e;
+}
+
+.bankList dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #1f2430;
+  overflow-wrap: anywhere;
+}
+
+.reference {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.payHint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5b6178;
+}
+
+.slipRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.slipPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--syz-blue, #223385);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--syz-blue, #223385);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.slipPick:hover {
+  background: #eef0f8;
+}
+
+.slipPick:focus-within {
+  outline: 3px solid rgba(8, 165, 225, 0.45);
+  outline-offset: 2px;
+}
+
+.slipName {
+  min-width: 0;
+  font-size: 13px;
+  color: #5b6178;
+  overflow-wrap: anywhere;
+}
+
+.inlineError {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b42318;
+}
+
+.buyButton {
+  padding: 0 18px;
+}
+
+/* the card details dialog, above the pack detail view */
+.cardOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000002;
+  background: rgba(15, 17, 30, 0.55);
+}
+
+.cardWrap {
+  position: fixed;
+  inset: 0;
+  z-index: 1000003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.cardDialog {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 20px;
+  background: #fff;
+  color: #1f2430;
+  box-shadow: 0 24px 60px rgba(15, 17, 30, 0.35);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2430;
+}
+
+.cardSub {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: #5b6178;
+}
+
+.numberWrap {
+  position: relative;
+}
+
+.numberWrap input {
+  padding-right: 96px;
+  font-variant-numeric: tabular-nums;
+}
+
+.brand {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef0f8;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--syz-blue, #223385);
+  pointer-events: none;
+}
+
+.cardRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cardActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .cardWrap {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .cardDialog {
+    width: 100%;
+    max-height: 94vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .bankGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .viewButton,
+  .buyButton,
+  .slipPick,
+  button.touchButton {
+    height: 44px;
+  }
+
+  .methodGrid,
+  .bankList,
+  .cardRow {
+    grid-template-columns: 1fr;
+  }
+}

@@ -57,7 +57,7 @@ export default function PackDetail({ pack, teachers, items, canEdit = true, onCl
           aria-modal="true"
           aria-label={pack.name}
           data-pack-detail={pack.name}
-          style={{ viewTransitionName: `pack-${pack.id}`, viewTransitionClass: 'pack-vt' }}
+          style={{ viewTransitionName: `pack-${pack.id}`, viewTransitionClass: 'pack-vt pack-vt-top' }}
         >
           <header className="pd-hero" style={{ background: hasCover ? '#1c2554' : tint.bg, color: ink }}>
             {hasCover ? <img className="pd-cover" src={pack.coverUrl} alt="" /> : null}

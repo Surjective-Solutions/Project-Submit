@@ -180,9 +180,26 @@
   border-radius: 18px;
 }
 
+/* The detail view replaces the card at once and then grows into place. A slow cross-fade left the old card showing,
+   ghosted, through the growing detail view, made the cards that did not change dip and flicker, and let the dark
+   backdrop be drawn over the detail view while it grew. */
 ::view-transition-old(*.pack-vt),
 ::view-transition-new(*.pack-vt) {
+  animation: none;
   mix-blend-mode: normal;
+}
+
+::view-transition-old(*.pack-vt) {
+  opacity: 0;
+}
+
+::view-transition-new(*.pack-vt) {
+  opacity: 1;
+}
+
+/* the detail view (class pack-vt-top, set in PackDetail.jsx) stays above the dark backdrop while it grows */
+::view-transition-group(*.pack-vt-top) {
+  z-index: 2;
 }
 
 ::view-transition-group(pack-overlay) {

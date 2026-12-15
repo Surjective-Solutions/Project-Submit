@@ -4,10 +4,10 @@ import { Hourglass } from 'lucide-react';
 import { examFor, formatExamDate } from './examDates';
 import styles from './studentDashboard.module.css';
 
-// "Days left" card for the student's own exam (A/L, O/L or Scholarship, from the level chosen at registration).
-// `level` is the raw value from the profile; `now` is null until the page has mounted (the date is only known in the
+// "Days left" card for the student's own exam: the level comes from the grade (10/11 O/L, 12/13 A/L) and the date from the
+// exam year chosen at registration. `grade` and `examYear` come from the profile; `now` is null until the page has mounted (the date is only known in the
 // browser); `loading` is true while the profile is still being fetched.
-export default function ExamCountdown({ level, now, loading }) {
+export default function ExamCountdown({ grade, examYear, now, loading }) {
   if (!now || loading) {
     return (
       <article className={`${styles.exam} ${styles.examLoading}`} aria-busy="true" aria-label="Exam countdown">
@@ -16,12 +16,12 @@ export default function ExamCountdown({ level, now, loading }) {
     );
   }
 
-  const exam = examFor(level, now);
+  const exam = examFor({ grade, examYear }, now);
   let title = 'Exam countdown';
   let body;
 
   if (exam.status === 'upcoming') {
-    title = `${exam.short} exam`;
+    title = `${exam.short} ${exam.date.slice(0, 4)} exam`;
     const { days } = exam;
     body = (
       <>
@@ -49,23 +49,33 @@ export default function ExamCountdown({ level, now, loading }) {
         </p>
       </>
     );
+  } else if (exam.status === 'past') {
+    title = `${exam.short} ${exam.year} exam`;
+    body = (
+      <>
+        <p className={styles.examCount}>
+          <span className={styles.examWord}>Exam finished</span>
+        </p>
+        <p className={styles.examNote}>The {exam.short} exam has been held. Best wishes for your results!</p>
+      </>
+    );
   } else if (exam.status === 'none') {
-    title = `${exam.short} exam`;
+    title = exam.year ? `${exam.short} ${exam.year} exam` : `${exam.short} exam`;
     body = (
       <>
         <p className={styles.examCount}>
           <span className={styles.examWord}>Date to be announced</span>
         </p>
-        <p className={styles.examNote}>The countdown starts as soon as the {exam.short} exam date is announced.</p>
+        <p className={styles.examNote}>The countdown starts as soon as your {exam.short} {exam.year ?? ''} exam date is announced.</p>
       </>
     );
   } else {
     body = (
       <>
         <p className={styles.examCount}>
-          <span className={styles.examWord}>Exam level not set</span>
+          <span className={styles.examWord}>Grade not set</span>
         </p>
-        <p className={styles.examNote}>Your exam level is missing from your profile, so we can’t show a countdown yet.</p>
+        <p className={styles.examNote}>Your grade (10 to 13) is missing from your profile, so we can’t show an exam countdown yet.</p>
       </>
     );
   }

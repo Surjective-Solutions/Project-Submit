@@ -6,7 +6,7 @@ import { ArrowRight, Check, Download, FileText } from 'lucide-react';
 
 import DashboardCalendar from './DashboardCalendar';
 import ExamCountdown from './ExamCountdown';
-import { levelFromStudent } from './examDates';
+import { examProfileFromStudent } from './examDates';
 import { getTokenPayload } from '@/lib/auth';
 import { getStudentById } from '@/lib/api-client';
 import {
@@ -49,8 +49,8 @@ export default function StudentDashboard() {
   // today's date, greeting and the student's name are only known in the browser, so they are filled in after mount
   const [now, setNow] = useState(null);
   const [firstName, setFirstName] = useState('');
-  // the exam level the student chose at registration (for the countdown card)
-  const [examLevel, setExamLevel] = useState(null);
+  // the grade and exam year the student chose at registration; the exam countdown follows them
+  const [examProfile, setExamProfile] = useState({ grade: null, examYear: null });
   const [profileLoaded, setProfileLoaded] = useState(false);
 
   useEffect(() => {
@@ -63,10 +63,10 @@ export default function StudentDashboard() {
         const data = await getStudentById(payload.userSeq);
         if (alive) {
           setFirstName((data?.first_name ?? '').trim());
-          setExamLevel(levelFromStudent(data));
+          setExamProfile(examProfileFromStudent(data));
         }
       } catch {
-        /* keep the plain greeting; the countdown card then says the exam level is not set */
+        /* keep the plain greeting; the countdown card then says the grade is not set */
       } finally {
         if (alive) setProfileLoaded(true);
       }
@@ -152,7 +152,7 @@ export default function StudentDashboard() {
           </div>
         </article>
 
-        <ExamCountdown level={examLevel} now={now} loading={!profileLoaded} />
+        <ExamCountdown grade={examProfile.grade} examYear={examProfile.examYear} now={now} loading={!profileLoaded} />
 
         <DashboardCalendar classDates={classDates} />
       </section>

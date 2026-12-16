@@ -27,6 +27,15 @@ public class FileStorageService {
     private static final java.util.List<String> COVER_CONTENT_TYPES = java.util.List.of(
             "image/jpeg", "image/png", "image/webp");
 
+    // Bank transfer slips are kept OUTSIDE the /uploads folder, because everything under /uploads is public. They are only
+    // ever read back through an admin-only endpoint.
+    private final String UPLOAD_STUDY_PACK_SLIP_DIR = System.getProperty("user.home")
+            + "/lms/private/study_pack_slips/";
+
+    // What a payment slip may be: a photo or a PDF, up to 5 MB. The page checks the same things, but it can be bypassed,
+    // so the server decides, and it looks at the file's bytes, not just its name.
+    public static final long SLIP_MAX_BYTES = 5L * 1024 * 1024;
+
     private final String UPLOAD_PROFILE_PHOTO_DIR = System.getProperty("user.home")
             + "/lms/uploads/profile_photos/";
 
@@ -226,6 +235,82 @@ public class FileStorageService {
             if (head.length >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
                     && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') {
                 return "webp";
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // Returns an error message for a payment slip that cannot be used, or null when it is fine.
+    public String validateStudyPackSlip(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            return "Attach your payment slip.";
+        }
+        if (file.getSize() > SLIP_MAX_BYTES) {
+            String mb = String.format("%.1f", file.getSize() / 1024.0 / 1024.0);
+            return "The slip is " + mb + " MB. The limit is 5 MB.";
+        }
+        if (detectSlipExtension(file) == null) {
+            return "Upload a photo (JPG, PNG, WebP) or a PDF of your payment slip.";
+        }
+        return null;
+    }
+
+    // Saves the slip under a generated name (never the uploaded one) in the private slip folder and returns that file name.
+    public String saveStudyPackSlip(MultipartFile file) {
+        try {
+
+            File directory = new File(UPLOAD_STUDY_PACK_SLIP_DIR);
+            if (!directory.exists()) {
+                directory.mkdirs();
+            }
+
+            String extension = detectSlipExtension(file);
+            if (extension == null) {
+                throw new IllegalArgumentException("Not a supported slip");
+            }
+
+            String uniqueName = System.currentTimeMillis() + "_"
+                    + java.util.UUID.randomUUID().toString().substring(0, 8) + "." + extension;
+
+            file.transferTo(new File(UPLOAD_STUDY_PACK_SLIP_DIR + uniqueName));
+
+            return uniqueName;
+
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to store file", e);
+        }
+    }
+
+    // The stored slip for a file name saveStudyPackSlip returned, or null when the name is not safe or the file is gone.
+    public java.nio.file.Path findStudyPackSlip(String fileName) {
+        if (fileName == null || fileName.isBlank() || fileName.contains("/") || fileName.contains("\\")
+                || fileName.contains("..")) {
+            return null;
+        }
+        try {
+            java.nio.file.Path directory = java.nio.file.Paths.get(UPLOAD_STUDY_PACK_SLIP_DIR).toAbsolutePath().normalize();
+            java.nio.file.Path file = directory.resolve(fileName).normalize();
+            if (directory.equals(file.getParent()) && java.nio.file.Files.isRegularFile(file)) {
+                return file;
+            }
+        } catch (Exception e) {
+            System.out.println("Could not find study pack slip " + fileName);
+        }
+        return null;
+    }
+
+    // An image extension (see detectImageExtension), "pdf" for a PDF ('%PDF-'), or null for anything else.
+    private String detectSlipExtension(MultipartFile file) {
+        String image = detectImageExtension(file);
+        if (image != null) {
+            return image;
+        }
+        try (java.io.InputStream in = file.getInputStream()) {
+            byte[] head = in.readNBytes(5);
+            if (head.length >= 5 && head[0] == '%' && head[1] == 'P' && head[2] == 'D' && head[3] == 'F' && head[4] == '-') {
+                return "pdf";
             }
             return null;
         } catch (Exception e) {

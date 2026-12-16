@@ -122,7 +122,7 @@ export default function StudentPackDetail({ pack, onClose, onPayOnline, onBankTr
     ['Sessions', sessionsLabel(pack.sessions, pack.totalDuration)],
   ];
 
-  const canBuy = state === 'available' || state === 'expired';
+  const canBuy = state === 'available' || state === 'expired' || state === 'rejected';
 
   return createPortal(
     <>
@@ -149,6 +149,7 @@ export default function StudentPackDetail({ pack, onClose, onPayOnline, onBankTr
               {state === 'active' ? <span className="pd-status pd-live">Purchased</span> : null}
               {state === 'expired' ? <span className="pd-status">Access ended</span> : null}
               {state === 'pending' ? <span className="pd-status">Payment pending</span> : null}
+              {state === 'rejected' ? <span className="pd-status">Payment rejected</span> : null}
             </div>
           </header>
 
@@ -160,6 +161,15 @@ export default function StudentPackDetail({ pack, onClose, onPayOnline, onBankTr
               <p className={`${styles.banner} ${styles.bannerExpired}`}>
                 Your access ended on {formatDate(pack.expiresAt)}. Buy the pack again to keep watching.
               </p>
+            ) : null}
+            {state === 'rejected' ? (
+              <div className={`${styles.banner} ${styles.bannerRejected}`} role="alert">
+                <p className={styles.bannerTitle}>Your last payment slip was rejected.</p>
+                <p className={styles.bannerReason}>
+                  {pack.rejectionReason ? `Reason: ${pack.rejectionReason}` : 'No reason was given.'}
+                </p>
+                <p className={styles.bannerReason}>Try uploading the slip again.</p>
+              </div>
             ) : null}
             {state === 'pending' ? (
               <p className={`${styles.banner} ${styles.bannerExpired}`}>
@@ -315,7 +325,7 @@ export default function StudentPackDetail({ pack, onClose, onPayOnline, onBankTr
                       goTo('method');
                     }}
                   >
-                    {state === 'expired' ? `Buy again · ${price}` : `Buy · ${price}`}
+                    {state === 'expired' ? `Buy again · ${price}` : state === 'rejected' ? `Pay again · ${price}` : `Buy · ${price}`}
                   </button>
                 ) : null}
               </div>

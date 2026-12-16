@@ -66,6 +66,34 @@
   color: #5c4e00;
 }
 
+.bannerRejected {
+  background: #fdeceb;
+  color: #8a1c13;
+}
+
+.bannerRejected p {
+  margin: 0;
+}
+
+.bannerTitle {
+  font-weight: 700;
+}
+
+.bannerReason {
+  margin-top: 4px !important;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chipRejected {
+  background: #fdeceb;
+  color: #8a1c13;
+}
+
+.chipRejectedDot {
+  background: #d92d20;
+}
+
 .playButton {
   flex: none;
   display: grid;

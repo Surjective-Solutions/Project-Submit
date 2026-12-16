@@ -1,16 +1,20 @@
 // Small helpers for the student Study Packs pages.
 
 // 'available' = not bought yet, 'pending' = a bank transfer was submitted and is waiting for approval,
+// 'rejected' = the last bank transfer slip was turned down (the student can send a new one),
 // 'active' = bought and still inside the access period, 'expired' = bought, access ended.
 export function packState(pack, now = new Date()) {
-  if (!pack.owned) return pack.paymentPending ? 'pending' : 'available';
+  if (!pack.owned) {
+    if (pack.paymentPending) return 'pending';
+    return pack.paymentRejected ? 'rejected' : 'available';
+  }
   if (pack.expiresAt && new Date(pack.expiresAt) < now) return 'expired';
   return 'active';
 }
 
-// The packs shown under "My packs": bought ones, and ones whose bank transfer is waiting for approval.
+// The packs shown under "My packs": bought ones, and ones whose bank transfer is waiting for approval or was turned down.
 export function isMine(pack) {
-  return Boolean(pack.owned || pack.paymentPending);
+  return Boolean(pack.owned || pack.paymentPending || pack.paymentRejected);
 }
 
 // Returns an error message for a payment slip that can't be used, or '' if it is fine.

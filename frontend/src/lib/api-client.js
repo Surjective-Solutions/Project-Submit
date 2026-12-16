@@ -385,6 +385,15 @@ export async function uploadAnswerSheet(classId, paperId, answerSheet) {
   );
 }
 
+// Study packs, student: sends the bank transfer slip for a pack. `formData` holds `slip` and `reference`.
+// Returns { isSuccess, message, pack }.
+export async function submitStudyPackBankTransfer(id, formData) {
+  return protectedRequestWithFileHandling(`/api/student/study-packs/${id}/bank-transfer`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
 // soft-deletes a paper, as the class's tutor
 export async function deleteUploadPaper(paperId) {
   return protectedRequestPath(`/api/class/delete-paper/${paperId}`, {

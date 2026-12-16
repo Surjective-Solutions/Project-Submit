@@ -19,6 +19,13 @@ export default function StudentPackCard({ pack, onOpen }) {
         Owned
       </span>
     );
+  } else if (state === 'rejected') {
+    chip = (
+      <span className={`${adminStyles.statusChip} ${styles.chipRejected}`}>
+        <span className={`${adminStyles.chipDot} ${styles.chipRejectedDot}`} aria-hidden="true" />
+        Payment rejected
+      </span>
+    );
   } else if (state === 'expired' || state === 'pending') {
     chip = (
       <span className={`${adminStyles.statusChip} ${adminStyles.chipDraft}`}>

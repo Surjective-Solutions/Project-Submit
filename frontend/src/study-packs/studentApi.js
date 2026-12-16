@@ -3,22 +3,26 @@
 // SAMPLE_MODE = true  -> sample packs kept in memory, so the page can be seen and tried before the backend is ready.
 //                        Paying online marks a pack as owned and a bank transfer marks it as waiting for approval, but
 //                        only until the page is refreshed.
-// SAMPLE_MODE = false -> the endpoints below. They are written to the backend spec and have not been run against a
-//                        real server yet, because those endpoints do not exist at the moment.
+// SAMPLE_MODE = false -> the endpoints below (StudentStudyPackController on the backend).
 //
-//   GET  /api/student/study-packs                    published packs, each with `owned`, `expiresAt` and `paymentStatus`
-//                                                    ('pending' while a bank transfer waits for approval) for this student
-//   POST /api/student/study-packs/{id}/pay-online    starts an online payment; answers { paymentUrl } to send the student to
-//   POST /api/student/study-packs/{id}/bank-transfer multipart: `slip` (photo or PDF) and `reference`; answers the pack again
-//                                                    with paymentStatus 'pending'. An admin approves it, then the pack is owned.
+//   GET  /api/student/study-packs                    packs on sale, plus ones this student owns, each with `owned`,
+//                                                    `expiresAt` and `paymentStatus` ('pending' while a bank transfer waits for
+//                                                    approval, 'rejected' with `rejectionReason` when it was turned down)
+//   POST /api/student/study-packs/{id}/pay-online    answers { isSuccess, message, paymentUrl?, pack? }. With a payment
+//                                                    gateway, `paymentUrl` is where to send the student. Until then the server
+//                                                    only accepts it in its test mode (studypack.online-payment.test-mode) and
+//                                                    answers with the pack as owned.
+//   POST /api/student/study-packs/{id}/bank-transfer multipart: `slip` (photo or PDF) and `reference`; answers
+//                                                    { isSuccess, message, pack } with paymentStatus 'pending'. An admin
+//                                                    approves it, then the pack is owned.
 //
 // The student response must NOT contain the revenue split (`shares`), `sold` or any draft. It carries `teacherName`, so
 // the page does not need the tutor list. Every function returns a Promise and throws an Error whose message is safe to
 // show on screen.
 
-import { API_BASE, protectedRequestPath } from '@/lib/api-client';
+import { API_BASE, protectedRequestPath, submitStudyPackBankTransfer } from '@/lib/api-client';
 
-const SAMPLE_MODE = true;
+const SAMPLE_MODE = false;
 
 // A pack as the student pages use it, from what the server sends.
 function toPack(row) {
@@ -44,6 +48,9 @@ function toPack(row) {
     totalDuration: row.totalDuration ?? 0,
     owned: Boolean(row.owned),
     paymentPending: row.paymentStatus === 'pending',
+    // a bank transfer slip an admin turned down, with the reason they gave
+    paymentRejected: row.paymentStatus === 'rejected',
+    rejectionReason: row.rejectionReason ?? '',
     expiresAt: row.expiresAt ?? null,
     items,
   };
@@ -119,6 +126,7 @@ function seedSamples() {
       name: 'Cell Biology & Genetics',
       description: 'Cell structure, division and inheritance with labelled diagrams and past-paper walkthroughs.',
       teacherName: 'Mrs. N. Fernando', grade: 'Grade 13 · A/L 2026', subject: 'Biology', price: 4000, validity: '6m',
+      paymentStatus: 'rejected', rejectionReason: 'The slip is blurry and the amount cannot be read. Please upload a clear photo.',
     }, [
       ['Cell structure', 90, 45], ['Cell division', 85, 38], ['Mendelian genetics', 90, 31], ['Gene expression', 80, 24], ['Past-paper session', 70, 17],
     ]),
@@ -166,9 +174,13 @@ export async function payOnline(id, card) {
     return toPack(pack);
   }
   const row = await protectedRequestPath(`/api/student/study-packs/${encodeURIComponent(id)}/pay-online`, { method: 'POST' });
-  if (!row?.paymentUrl) throw new Error('Could not start the online payment. Please try again.');
-  window.location.assign(row.paymentUrl);
-  return new Promise(() => {}); // the page is being left
+  if (!row?.isSuccess) throw new Error(row?.message || 'Could not start the online payment. Please try again.');
+  if (row.paymentUrl) {
+    window.location.assign(row.paymentUrl);
+    return new Promise(() => {}); // the page is being left
+  }
+  if (!row.pack) throw new Error('Could not complete the payment. Please try again.');
+  return toPack(row.pack); // the server's test mode: the pack is already bought
 }
 
 // Bank transfer: the student has paid and sends the slip. The pack stays locked until an admin approves it.
@@ -180,12 +192,14 @@ export async function submitBankTransfer(id, { slip, reference }) {
     const pack = samplePacks.find((p) => p.id === String(id));
     if (!pack) throw new Error('This study pack is no longer available.');
     pack.paymentStatus = 'pending';
+    pack.rejectionReason = '';
     return toPack(pack);
   }
   const body = new FormData();
   body.append('slip', slip);
   body.append('reference', reference);
-  const row = await protectedRequestPath(`/api/student/study-packs/${encodeURIComponent(id)}/bank-transfer`, { method: 'POST', body });
-  if (!row?.id) throw new Error('Could not send your payment slip. Please try again.');
-  return toPack(row);
+  // the file goes through a FormData-aware request: protectedRequestPath would turn the body into JSON and drop the slip
+  const row = await submitStudyPackBankTransfer(id, body);
+  if (!row?.isSuccess || !row.pack) throw new Error(row?.message || 'Could not send your payment slip. Please try again.');
+  return toPack(row.pack);
 }

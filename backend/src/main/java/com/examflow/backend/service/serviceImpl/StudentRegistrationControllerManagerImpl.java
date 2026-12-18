@@ -32,7 +32,7 @@ import com.examflow.backend.service.StudentRegistrationControllerManager;
 
 // A student registering on their own. The rules are the ones the admin registration uses
 // (AdminControllerManagerImpl), so a student can't get in with details an admin would be refused, plus the
-// password confirmation and the terms. Nobody is logged in here, so nothing about an existing student is shown
+// password confirmation. Nobody is logged in here, so nothing about an existing student is shown
 // (no name or student number), and the email code is limited: it lives 3 minutes, a new one can be asked for once
 // a minute, and it stops working after 5 wrong guesses.
 @Service
@@ -65,12 +65,11 @@ public class StudentRegistrationControllerManagerImpl implements StudentRegistra
     private static final Pattern NIC = Pattern.compile("^(\\d{9}[VX]|\\d{12})$");
     private static final Pattern SIX_DIGITS = Pattern.compile("^\\d{6}$");
 
-    // Password rules, the same eight as the page (student-registration/password.js).
+    // Password rules, the six on the page (student-registration/password.js): 8 characters, an upper case letter, a
+    // lower case letter, a number, a special character, and not a common password.
     private static final List<String> COMMON_PASSWORDS = List.of("password", "12345678", "123456789", "qwerty",
             "abc123", "syzygy", "11111111", "letmein");
     private static final int PASSWORD_MIN_LENGTH = 8;
-    private static final int MIN_NAME_LETTERS = 3;
-    private static final int PHONE_TAIL_DIGITS = 6;
 
     private static final String STUDENT_NUMBER_CONFIG = "student";
 
@@ -166,8 +165,6 @@ public class StudentRegistrationControllerManagerImpl implements StudentRegistra
         student.setSubjectStream(advancedLevel ? registration.getStream() : null);
         student.setMedium(registration.getMedium());
         student.setExamYear(registration.getExamYear());
-        student.setMarketingConsent(Boolean.TRUE.equals(registration.getMarketingConsent()));
-        student.setTermsAccepted(Boolean.TRUE.equals(registration.getTermsAccepted()));
 
         // Login checks finalPassword; password and confirmPassword are kept in step the way the admin
         // registration does it. The plain text is never stored.
@@ -430,9 +427,6 @@ public class StudentRegistrationControllerManagerImpl implements StudentRegistra
         if (!r.getPassword().equals(r.getConfirmPassword())) {
             return new Problem("confirmPassword", "The two passwords don't match.");
         }
-        if (!Boolean.TRUE.equals(r.getTermsAccepted())) {
-            return new Problem("termsAccepted", "You must accept the Terms of Service and Privacy Policy.");
-        }
         return null;
     }
 
@@ -440,31 +434,12 @@ public class StudentRegistrationControllerManagerImpl implements StudentRegistra
         String password = r.getPassword() != null ? r.getPassword() : "";
         String lower = password.toLowerCase();
 
-        boolean valid = password.length() >= PASSWORD_MIN_LENGTH
+        return password.length() >= PASSWORD_MIN_LENGTH
                 && password.chars().anyMatch(Character::isUpperCase)
                 && password.chars().anyMatch(Character::isLowerCase)
                 && password.chars().anyMatch(Character::isDigit)
                 && password.codePoints().anyMatch(cp -> !Character.isLetterOrDigit(cp) && !Character.isWhitespace(cp))
-                && password.chars().noneMatch(Character::isWhitespace)
                 && COMMON_PASSWORDS.stream().noneMatch(lower::contains);
-
-        return valid && !containsPersonalInfo(password, r);
-    }
-
-    // True when the password holds the first or last name (3+ letters, any case) or the last
-    // six digits of the contact number.
-    private boolean containsPersonalInfo(String password, StudentSelfRegistrationRequest r) {
-        String lower = password.toLowerCase();
-        for (String name : new String[] { r.getFirstName(), r.getLastName() }) {
-            String compact = name != null ? name.replaceAll("\\s+", "").toLowerCase() : "";
-            long letters = compact.codePoints().filter(Character::isLetter).count();
-            if (letters >= MIN_NAME_LETTERS && lower.contains(compact)) {
-                return true;
-            }
-        }
-        String digits = normalizePhone(r.getContactNumber());
-        return digits.length() >= PHONE_TAIL_DIGITS
-                && password.contains(digits.substring(digits.length() - PHONE_TAIL_DIGITS));
     }
 
     // Small helpers ------------------------------------------------------

@@ -90,11 +90,9 @@ public class UserSignUpControllerManagerImpl implements UserSignUpControllermana
             student.setGuardianName(userSignUpRequest.getGuardianName());
             student.setSchoolName(userSignUpRequest.getSchoolName());
             student.setWhatsappNumber(userSignUpRequest.getWhatsappNumber());
-            student.setMarketingConsent(userSignUpRequest.getMarketingConsent());
             student.setRegisterDateTime(LocalDateTime.now());
             student.setDob(userSignUpRequest.getDateOfBirth());
             student.setStudentNo(noConfig.NoConfigCreation("student"));
-            student.setTermsAccepted(userSignUpRequest.getTermsAccepted());
             student.setFinalPassword(passwordEncoder.encode(userSignUpRequest.getConfirmPassword()));
             student.setStatus(StudentStatus.ACTIVE.getSequence()); // a signed-up student is active straight away
             student.setIsFirstLogin(true);

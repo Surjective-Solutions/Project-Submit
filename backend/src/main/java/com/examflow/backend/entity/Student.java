@@ -34,8 +34,6 @@ public class Student {
     private String schoolName;
     private String studentNo;
     private String whatsappNumber;
-    private Boolean marketingConsent;
-    private Boolean termsAccepted;
     private Integer status;
     private Boolean isFirstLogin;
     private String deviceId;
@@ -193,24 +191,6 @@ public class Student {
 
     public void setWhatsappNumber(String whatsappNumber) {
         this.whatsappNumber = whatsappNumber;
-    }
-
-    @Column(name = "marketing_consent")
-    public Boolean getMarketingConsent() {
-        return marketingConsent;
-    }
-
-    public void setMarketingConsent(Boolean marketingConsent) {
-        this.marketingConsent = marketingConsent;
-    }
-
-    @Column(name = "terms_accepted")
-    public Boolean getTermsAccepted() {
-        return termsAccepted;
-    }
-
-    public void setTermsAccepted(Boolean termsAccepted) {
-        this.termsAccepted = termsAccepted;
     }
 
     @Column(name = "final_password")

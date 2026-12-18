@@ -49,10 +49,6 @@ public class StudentSelfRegistrationRequest {
 
     private String confirmPassword;
 
-    private Boolean marketingConsent;
-
-    private Boolean termsAccepted;
-
     public String getFirstName() {
         return firstName;
     }
@@ -219,22 +215,6 @@ public class StudentSelfRegistrationRequest {
 
     public void setConfirmPassword(String confirmPassword) {
         this.confirmPassword = confirmPassword;
-    }
-
-    public Boolean getMarketingConsent() {
-        return marketingConsent;
-    }
-
-    public void setMarketingConsent(Boolean marketingConsent) {
-        this.marketingConsent = marketingConsent;
-    }
-
-    public Boolean getTermsAccepted() {
-        return termsAccepted;
-    }
-
-    public void setTermsAccepted(Boolean termsAccepted) {
-        this.termsAccepted = termsAccepted;
     }
 
 }

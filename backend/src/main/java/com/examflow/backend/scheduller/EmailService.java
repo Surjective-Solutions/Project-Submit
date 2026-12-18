@@ -47,10 +47,13 @@ public class EmailService {
 
         message.setTo(to);
         message.setSubject(emailStructure.getSubject());
-        message.setText(emailStructure.getEmialBody() + otp);
+        String body = emailStructure.getEmialBody().contains("{{VERIFICATION_CODE}}")
+                ? emailStructure.getEmialBody().replace("{{VERIFICATION_CODE}}", String.valueOf(otp))
+                : emailStructure.getEmialBody() + otp;
+        message.setText(body);
 
 
-        sendEmail.setEmailBody(emailStructure.getEmialBody() + otp);
+        sendEmail.setEmailBody(body);
         sendEmail.setEmailSubject(emailStructure.getSubject());
         sendEmail.setSendTo(to);
         sendEmail.setSendTime(LocalDateTime.now());

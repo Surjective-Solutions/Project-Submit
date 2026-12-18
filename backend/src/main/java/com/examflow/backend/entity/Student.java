@@ -45,6 +45,7 @@ public class Student {
     private String medium;
     private Integer examYear;
     private String profilePhoto;
+    private Boolean emailVerified;
 
     private LocalDateTime registerDateTime;
 
@@ -301,6 +302,15 @@ public class Student {
     }
     public void setProfilePhoto(String profilePhoto) {
         this.profilePhoto = profilePhoto;
+    }
+
+    // true once the student has entered the code sent to their email; null on rows created before this column existed
+    @Column(name = "email_verified")
+    public Boolean getEmailVerified() {
+        return emailVerified;
+    }
+    public void setEmailVerified(Boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     // true until a device is registered, and set back to true when the student is blocked for using

@@ -29,6 +29,10 @@ public class OtpConfiguration {
 
     private Instructor instructor;
 
+    private Student student;
+
+    private Integer failedAttempts;
+
     private Integer status;
 
     private Integer sendStatus;
@@ -106,6 +110,27 @@ public class OtpConfiguration {
 
     public void setInstructor(Instructor instructor) {
         this.instructor = instructor;
+    }
+
+    // Set when the code belongs to a student (the instructor link stays empty), and the other way round.
+    @ManyToOne
+    @JoinColumn(name = "student_seq", nullable = true)
+    public Student getStudent() {
+        return student;
+    }
+
+    public void setStudent(Student student) {
+        this.student = student;
+    }
+
+    // Wrong guesses so far. A student's code is switched off after too many; null counts as 0.
+    @Column(name = "failed_attempts")
+    public Integer getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(Integer failedAttempts) {
+        this.failedAttempts = failedAttempts;
     }
 
     @Column(name = "generated_time")

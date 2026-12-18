@@ -32,7 +32,7 @@ public class EmailStructure {
         this.emailStructureSeq = emailStructureSeq;
     }
 
-    @Column(name = "emialBody")
+    @Column(name = "emialBody", length = 2000)
     public String getEmialBody() {
         return emialBody;
     }

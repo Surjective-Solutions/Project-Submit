@@ -1,654 +1,346 @@
-"use client";
+'use client';
 
-import { useState, useRef } from "react";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  EyeOff,
-  Loader2,
-  Upload,
-  UserCircle,
-} from "lucide-react";
-import { toast } from "sonner";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from '@/components/ui/button';
+import { EMPTY_FORM } from '@/student-registration/constants';
+import { passwordRules, unmetCount } from '@/student-registration/password';
+import { registerStudentSelf } from '@/student-registration/selfRegister';
+import { DOB_MESSAGE, buildPayload, formatPhoneInput, isOrdinaryLevel, normalizePhone, validate } from '@/student-registration/utils';
 
-import PasswordStrength from './PasswordStrength';
-import {
-  studentStep1Schema,
-  studentStep2Schema,
-  SRI_LANKA_DISTRICTS,
-} from "@/lib/validations/student";
-import { studentRegister } from "@/lib/api-client";
-import { redirect } from "next/dist/server/api-utils";
-import { navigate } from "next/dist/client/components/segment-cache/navigation";
+import AccountStep from './AccountStep';
+import SchoolAddressStep from './SchoolAddressStep';
+import StudentDetailsStep from './StudentDetailsStep';
+import VerifyEmailStep from './VerifyEmailStep';
+import { fieldId } from './RegisterFields';
 
-// ─── Field wrapper ────────────────────────────────────────────────────────────
+// Where the student signs in. Change this if the student login page lives somewhere else.
+const LOGIN_ROUTE = '/login';
 
-function Field({ label, required, error, id, children }) {
-  return (
-    <div className="space-y-1.5">
-      {label && (
-        <Label htmlFor={id} className={error ? "text-destructive" : ""}>
-          {label}
-          {required && <span className="text-destructive ml-0.5">*</span>}
-        </Label>
-      )}
-      {children}
-      {error && (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
+// The sign-up form. The fields, the rules and the password requirements are the ones the admin registration uses
+// (src/student-registration), so a student can't get in with details an admin would be refused. Three steps, then the
+// account is created and the student confirms their email with a 6-digit code.
+//
+//   1 About you + guardian    2 Address, school, exam, email, photo    3 Password + consents  ->  Verify your email
 
-// ─── Phone input with prefix ──────────────────────────────────────────────────
+const STEP_FIELDS = {
+  1: ['firstName', 'lastName', 'contactNumber', 'dateOfBirth', 'gender', 'guardianName', 'guardianContact'],
+  2: ['address', 'city', 'postalCode', 'district', 'grade', 'stream', 'medium', 'examYear', 'school', 'email', 'nic', 'whatsappNumber'],
+  3: ['password', 'confirmPassword', 'termsAccepted'],
+};
 
-function PhoneInput({ id, error, value, onChange, onBlur, name }) {
-  return (
-    <div className="flex">
-      <span className="inline-flex items-center rounded-l-lg border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground select-none">
-        +94
-      </span>
-      <Input
-        id={id}
-        name={name}
-        type="tel"
-        inputMode="numeric"
-        maxLength={9}
-        placeholder="XXXXXXXXX"
-        aria-invalid={!!error}
-        value={value?.replace(/^\+94/, "") ?? ""}
-        onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, "").slice(0, 9);
-          onChange(digits ? `+94${digits}` : "");
-        }}
-        onBlur={onBlur}
-        className="rounded-l-none"
-      />
-    </div>
-  );
-}
+// Which step a field is on, so a refusal from the server can take the student back to it.
+const FIELD_STEP = Object.fromEntries(
+  Object.entries(STEP_FIELDS).flatMap(([step, names]) => names.map((name) => [name, Number(step)]))
+);
+FIELD_STEP.photo = 2;
 
-// ─── Step 1 ───────────────────────────────────────────────────────────────────
+const STEP_TEXT = {
+  1: ['About you', 'Tell us about yourself and your guardian'],
+  2: ['Address and school', 'Where you live, and what you study'],
+  3: ['Create your account', 'Set a secure password for your account'],
+};
 
-function Step1({ onNext }) {
-  const [extraOpen, setExtraOpen] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const fileRef = useRef(null);
+// The shared rules speak to an admin ("the student"); the student reads these instead.
+const OWN_WORDS = {
+  firstName: 'Enter your first name',
+  lastName: 'Enter your last name',
+  gender: 'Select your gender',
+  address: (message) => message.replace('the full address', 'your full address'),
+  city: 'Enter your city',
+  district: 'Select your district',
+  guardianName: "Enter your guardian's name",
+  email: (message) => (message.startsWith('Enter the email') ? 'Enter your email address' : message),
+  school: 'Enter your school name',
+  grade: 'Select your grade',
+  stream: 'Select your subject stream',
+  medium: 'Select your medium',
+  examYear: 'Select your exam year',
+  dateOfBirth: (message) => (message === DOB_MESSAGE ? 'Check the date. You should be 10 to 30 years old.' : 'Enter your date of birth'),
+};
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(studentStep1Schema),
-    defaultValues: {
-      gender: "",
-      subjectStream: "",
-      district: "",
-      contactNumber: "",
-      guardianContactNumber: "",
-    },
+function inOwnWords(errors) {
+  const result = {};
+  Object.entries(errors).forEach(([name, message]) => {
+    const own = OWN_WORDS[name];
+    result[name] = typeof own === 'function' ? own(message) : (own ?? message);
   });
+  return result;
+}
 
-  function onSubmit(data) {
-    onNext(data);
+const PHONE_FIELDS = new Set(['contactNumber', 'guardianContact', 'whatsappNumber']);
+
+export default function StudentRegisterForm() {
+  const [step, setStep] = useState(1); // 1 | 2 | 3 | 'verify'
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [sameWhatsapp, setSameWhatsapp] = useState(true);
+  const [photo, setPhoto] = useState(null);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [marketing, setMarketing] = useState(false);
+  const [terms, setTerms] = useState(false);
+  const [tried, setTried] = useState({ 1: false, 2: false, 3: false }); // a step shows its errors after "Next" was pressed on it
+  const [serverErrors, setServerErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [created, setCreated] = useState(null); // what the server said when the account was made
+  const [focusField, setFocusField] = useState(null);
+
+  const headingRef = useRef(null);
+  const firstRender = useRef(true);
+
+  // The rules the admin registration uses, plus the ones only the password step has.
+  const formErrors = useMemo(() => inOwnWords(validate(form, { sameWhatsapp })), [form, sameWhatsapp]);
+  const rules = useMemo(
+    () => passwordRules(password, { firstName: form.firstName, lastName: form.lastName, contactDigits: normalizePhone(form.contactNumber) }),
+    [password, form.firstName, form.lastName, form.contactNumber]
+  );
+  const accountErrors = useMemo(() => {
+    const errors = {};
+    if (unmetCount(rules) > 0) errors.password = 'The password does not meet the requirements.';
+    if (confirm !== password || !confirm) errors.confirmPassword = confirm ? "The two passwords don't match." : 'Confirm your password.';
+    if (!terms) errors.termsAccepted = 'You must accept the Terms of Service and Privacy Policy.';
+    return errors;
+  }, [rules, password, confirm, terms]);
+
+  const errors = useMemo(() => {
+    const merged = {};
+    [1, 2, 3].forEach((number) => {
+      if (!tried[number]) return;
+      STEP_FIELDS[number].forEach((name) => {
+        const message = number === 3 ? accountErrors[name] : formErrors[name];
+        if (message) merged[name] = message;
+      });
+    });
+    return { ...merged, ...serverErrors };
+  }, [tried, formErrors, accountErrors, serverErrors]);
+
+  // a new step starts at the top, with its heading read out
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    window.scrollTo?.({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  // move focus to a field once its step is on screen
+  useEffect(() => {
+    if (!focusField) return;
+    const el = document.getElementById(fieldId(focusField));
+    if (el) {
+      el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      el.focus({ preventScroll: true });
+      setFocusField(null);
+    }
+  }, [focusField, step]);
+
+  function clearServerError(name) {
+    setServerErrors((current) => {
+      if (!(name in current)) return current;
+      const { [name]: removed, ...rest } = current; // eslint-disable-line no-unused-vars
+      return rest;
+    });
   }
 
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          label="First Name"
-          required
-          id="firstName"
-          error={errors.firstName?.message}
-        >
-          <Input
-            id="firstName"
-            autoComplete="given-name"
-            aria-invalid={!!errors.firstName}
-            {...register("firstName")}
-          />
-        </Field>
-        <Field
-          label="Last Name"
-          required
-          id="lastName"
-          error={errors.lastName?.message}
-        >
-          <Input
-            id="lastName"
-            autoComplete="family-name"
-            aria-invalid={!!errors.lastName}
-            {...register("lastName")}
-          />
-        </Field>
-      </div>
+  function change(name, rawValue) {
+    let value = rawValue;
+    if (PHONE_FIELDS.has(name)) value = formatPhoneInput(rawValue);
+    else if (name === 'postalCode') value = rawValue.replace(/\D/g, '').slice(0, 5); // digits only
+    setForm((current) => {
+      const next = { ...current, [name]: value };
+      // an O/L grade has no stream
+      if (name === 'grade' && isOrdinaryLevel(value)) next.stream = '';
+      return next;
+    });
+    clearServerError(name);
+  }
 
-      <Field
-        label="Contact Number"
-        required
-        id="contactNumber"
-        error={errors.contactNumber?.message}
-      >
-        <Controller
-          control={control}
-          name="contactNumber"
-          render={({ field }) => (
-            <PhoneInput
-              id="contactNumber"
-              error={errors.contactNumber}
-              {...field}
-            />
-          )}
-        />
-      </Field>
+  function changePhoto(file) {
+    setPhoto(file);
+    clearServerError('photo');
+  }
 
-      <Field
-        label="Date of Birth"
-        required
-        id="dateOfBirth"
-        error={errors.dateOfBirth?.message}
-      >
-        <Input
-          id="dateOfBirth"
-          type="date"
-          aria-invalid={!!errors.dateOfBirth}
-          {...register("dateOfBirth")}
-        />
-      </Field>
+  function changeSameWhatsapp(checked) {
+    setSameWhatsapp(checked);
+    if (checked) setForm((current) => ({ ...current, whatsappNumber: '' }));
+    clearServerError('whatsappNumber');
+  }
 
-      <Field label="Gender" required id="gender" error={errors.gender?.message}>
-        <Controller
-          control={control}
-          name="gender"
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger
-                id="gender"
-                className="w-full"
-                aria-invalid={!!errors.gender}
-              >
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Male">Male</SelectItem>
-                <SelectItem value="Female">Female</SelectItem>
-                <SelectItem value="Prefer not to say">
-                  Prefer not to say
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        />
-      </Field>
+  function changePassword(value) {
+    setPassword(value);
+    clearServerError('password');
+  }
 
-      <Field
-        label="Guardian Name"
-        required
-        id="guardianName"
-        error={errors.guardianName?.message}
-      >
-        <Input
-          id="guardianName"
-          aria-invalid={!!errors.guardianName}
-          {...register("guardianName")}
-        />
-      </Field>
+  function changeConfirm(value) {
+    setConfirm(value);
+    clearServerError('confirmPassword');
+  }
 
-      <Field
-        label="Guardian Contact Number"
-        required
-        id="guardianContactNumber"
-        error={errors.guardianContactNumber?.message}
-      >
-        <Controller
-          control={control}
-          name="guardianContactNumber"
-          render={({ field }) => (
-            <PhoneInput
-              id="guardianContactNumber"
-              error={errors.guardianContactNumber}
-              {...field}
-            />
-          )}
-        />
-      </Field>
+  function changeTerms(checked) {
+    setTerms(checked);
+    clearServerError('termsAccepted');
+  }
 
-      <Field
-        label="Address"
-        required
-        id="address"
-        error={errors.address?.message}
-      >
-        <Input
-          id="address"
-          autoComplete="street-address"
-          aria-invalid={!!errors.address}
-          {...register("address")}
-        />
-      </Field>
+  function stepErrors(number) {
+    const source = number === 3 ? accountErrors : formErrors;
+    return STEP_FIELDS[number].filter((name) => source[name]);
+  }
 
-      {/* Additional Information (collapsible) */}
-      <div className="border border-gray-100 rounded-xl overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setExtraOpen((v) => !v)}
-          aria-expanded={extraOpen}
-          className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-        >
-          Additional Information
-          {extraOpen ? (
-            <ChevronUp className="h-4 w-4 text-gray-400" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-gray-400" />
-          )}
-        </button>
+  function next() {
+    setTried((current) => ({ ...current, [step]: true }));
+    const invalid = stepErrors(step);
+    if (invalid.length > 0) {
+      setFocusField(invalid[0]);
+      return;
+    }
+    setStep(step + 1);
+  }
 
-        {extraOpen && (
-          <div className="px-4 pb-4 pt-1 space-y-4 border-t border-gray-100">
-            <Field label="Email" id="email" error={errors.email?.message}>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="name@example.com"
-                aria-invalid={!!errors.email}
-                {...register("email")}
-              />
-              <p className="text-xs text-gray-400">
-                Recommended for notifications
-              </p>
-            </Field>
+  function back() {
+    setStep(step - 1);
+  }
 
-            <Field
-              label="WhatsApp Number"
-              id="whatsappNumber"
-              error={errors.whatsappNumber?.message}
-            >
-              <Input
-                id="whatsappNumber"
-                type="tel"
-                placeholder="+94XXXXXXXXX"
-                {...register("whatsappNumber")}
-              />
-            </Field>
+  async function createAccount(e) {
+    e.preventDefault();
+    if (submitting) return;
+    setTried({ 1: true, 2: true, 3: true });
 
-            <Field
-              label="School Name"
-              id="schoolName"
-              error={errors.schoolName?.message}
-            >
-              <Input id="schoolName" {...register("schoolName")} />
-            </Field>
+    // the earlier steps were checked on the way here, but check again in case something was edited
+    const bad = [1, 2, 3].find((number) => stepErrors(number).length > 0);
+    if (bad) {
+      setStep(bad);
+      setFocusField(stepErrors(bad)[0]);
+      return;
+    }
 
-            <Field label="Grade" id="grade" error={errors.grade?.message}>
-              <Input
-                id="grade"
-                placeholder="e.g. Grade 12"
-                {...register("grade")}
-              />
-            </Field>
-
-            <Field
-              label="Subject Stream"
-              id="subjectStream"
-              error={errors.subjectStream?.message}
-            >
-              <Controller
-                control={control}
-                name="subjectStream"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="subjectStream" className="w-full">
-                      <SelectValue placeholder="Select stream" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["Maths", "Bio", "Commerce", "Arts", "Technology"].map(
-                        (s) => (
-                          <SelectItem key={s} value={s}>
-                            {s}
-                          </SelectItem>
-                        ),
-                      )}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </Field>
-
-            <Field
-              label="District"
-              id="district"
-              error={errors.district?.message}
-            >
-              <Controller
-                control={control}
-                name="district"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="district" className="w-full">
-                      <SelectValue placeholder="Select district" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SRI_LANKA_DISTRICTS.map((d) => (
-                        <SelectItem key={d} value={d}>
-                          {d}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </Field>
-
-            {/* Profile photo upload */}
-            <div className="space-y-2">
-              <Label>Profile Photo</Label>
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center shrink-0">
-                  {preview ? (
-                    <img
-                      src={preview}
-                      alt="Profile preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <UserCircle className="w-10 h-10 text-gray-300" />
-                  )}
-                </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  aria-label="Upload profile photo"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) setPreview(URL.createObjectURL(file));
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => fileRef.current?.click()}
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  Upload
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <Button
-        type="submit"
-        className="w-full h-9 bg-[#0f172a] text-white hover:bg-[#1e293b]"
-      >
-        Next — Account Setup
-      </Button>
-    </form>
-  );
-}
-
-// ─── Step 2 ───────────────────────────────────────────────────────────────────
-
-function Step2({ onBack, step1Data }) {
-  const router = useRouter();
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    control,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(studentStep2Schema),
-    defaultValues: {
-      marketingConsent: false,
-      termsAccepted: false,
-    },
-  });
-
-  const passwordValue = watch("password", "");
-
-  async function onSubmit(data) {
-    setIsLoading(true);
+    setSubmitting(true);
     try {
-      const payload = { ...step1Data, ...data };
-      const result = await studentRegister(payload);
-      toast.success(
-        result.message ?? "Account created! Please verify your number.",
+      const result = await registerStudentSelf(
+        { ...buildPayload(form, { sameWhatsapp }), password, confirmPassword: confirm, marketingConsent: marketing, termsAccepted: terms },
+        photo
       );
-    } catch {
-      toast.error("Registration failed. Please try again.");
+
+      if (!result?.isSuccess) {
+        const target = FIELD_STEP[result?.field];
+        if (target) {
+          setServerErrors({ [result.field]: result.message });
+          setStep(target);
+          setFocusField(result.field);
+        } else {
+          toast.error(result?.message || 'Could not create your account. Please try again.');
+        }
+        return;
+      }
+
+      setCreated({
+        email: form.email.trim(),
+        studentId: result.studentId,
+        codeSent: result.codeSent !== false,
+        wait: result.resendInSeconds ?? 60,
+        note: result.message,
+      });
+      // the password is not kept once the account exists
+      setPassword('');
+      setConfirm('');
+      setStep('verify');
+    } catch (err) {
+      toast.error(err?.message || 'Could not create your account. Please try again.');
     } finally {
-      setIsLoading(false);
+      setSubmitting(false);
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {/* Password */}
-      <Field
-        label="Password"
-        required
-        id="password"
-        error={errors.password?.message}
-      >
-        <div className="relative">
-          <Input
-            id="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="Create a password"
-            aria-invalid={!!errors.password}
-            className="pr-10"
-            {...register("password")}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-          >
-            {showPassword ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-        <PasswordStrength value={passwordValue} />
-      </Field>
-
-      {/* Confirm password */}
-      <Field
-        label="Confirm Password"
-        required
-        id="confirmPassword"
-        error={errors.confirmPassword?.message}
-      >
-        <div className="relative">
-          <Input
-            id="confirmPassword"
-            type={showConfirm ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="Repeat your password"
-            aria-invalid={!!errors.confirmPassword}
-            className="pr-10"
-            {...register("confirmPassword")}
-          />
-          <button
-            type="button"
-            onClick={() => setShowConfirm((v) => !v)}
-            aria-label={showConfirm ? "Hide password" : "Show password"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-          >
-            {showConfirm ? (
-              <EyeOff className="h-4 w-4" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-      </Field>
-
-      {/* Marketing consent */}
-      <div className="space-y-1.5">
-        <Controller
-          control={control}
-          name="marketingConsent"
-          render={({ field }) => (
-            <div className="flex items-start gap-2.5">
-              <Checkbox
-                id="marketingConsent"
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                className="mt-0.5"
-              />
-              <Label
-                htmlFor="marketingConsent"
-                className="text-sm text-gray-500 font-normal leading-relaxed cursor-pointer"
-              >
-                I agree to receive promotional materials, updates and offers via
-                SMS, WhatsApp and email.
-              </Label>
-            </div>
-          )}
-        />
-      </div>
-
-      {/* Terms */}
-      <div className="space-y-1.5">
-        <Controller
-          control={control}
-          name="termsAccepted"
-          render={({ field }) => (
-            <div className="flex items-start gap-2.5">
-              <Checkbox
-                id="termsAccepted"
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                aria-invalid={!!errors.termsAccepted}
-                className="mt-0.5"
-              />
-              <Label
-                htmlFor="termsAccepted"
-                className="text-sm text-gray-700 font-normal leading-relaxed cursor-pointer"
-              >
-                I agree to the{" "}
-                <Link
-                  href="/terms"
-                  className="underline text-gray-900 font-medium"
-                >
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link
-                  href="/privacy"
-                  className="underline text-gray-900 font-medium"
-                >
-                  Privacy Policy
-                </Link>
-              </Label>
-            </div>
-          )}
-        />
-        {errors.termsAccepted && (
-          <p className="text-xs text-destructive pl-7" role="alert">
-            {errors.termsAccepted.message}
-          </p>
-        )}
-      </div>
-
-      <div className="flex gap-3 pt-1">
-        <Button
-          type="button"
-          variant="outline"
-          className="flex-1 h-9"
-          onClick={onBack}
-          disabled={isLoading}
-        >
-          Back
-        </Button>
-        <Button
-          type="submit"
-          className="flex-1 h-9 bg-[#0f172a] text-white hover:bg-[#1e293b]"
-          disabled={isLoading}
-        >
-          {isLoading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-          Create Account
-        </Button>
-      </div>
-
-      <p className="text-center text-xs text-gray-400 pt-1">
-        Are you an instructor?{" "}
-        <Link
-          href="/instructor/register"
-          className="text-gray-500 hover:underline"
-        >
-          Register here
-        </Link>
-      </p>
-    </form>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-
-export default function StudentRegisterForm() {
-  const [step, setStep] = useState(1);
-  const [step1Data, setStep1Data] = useState(null);
-
-  function handleStep1Next(data) {
-    setStep1Data(data);
-    setStep(2);
+  if (step === 'verify' && created) {
+    return (
+      <VerifyEmailStep
+        email={created.email}
+        studentId={created.studentId}
+        codeSent={created.codeSent}
+        initialWait={created.wait}
+        initialNote={created.codeSent ? '' : created.note}
+        loginHref={LOGIN_ROUTE}
+      />
+    );
   }
 
-  return (
-    <div>
-      <p className="text-xs text-gray-400 mb-4">Step {step} of 2</p>
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">
-        {step === 1 ? "Personal Information" : "Account Setup"}
-      </h1>
-      <p className="text-sm text-gray-500 mb-6">
-        {step === 1
-          ? "Tell us about yourself to get started"
-          : "Set a secure password for your account"}
-      </p>
+  const [title, subtitle] = STEP_TEXT[step];
+  const isLast = step === 3;
 
-      {step === 1 ? (
-        <Step1 onNext={handleStep1Next} />
-      ) : (
-        <Step2 onBack={() => setStep(1)} step1Data={step1Data} />
-      )}
+  return (
+    <div className="@container">
+      <div className="mb-4 flex items-center gap-3">
+        <p className="text-xs text-gray-400">Step {step} of 3</p>
+        <div className="flex flex-1 gap-1" aria-hidden="true">
+          {[1, 2, 3].map((number) => (
+            <span key={number} className="h-1 flex-1 rounded-full transition-colors" style={{ backgroundColor: number <= step ? '#0f172a' : '#e2e8f0' }} />
+          ))}
+        </div>
+      </div>
+      <h1 ref={headingRef} tabIndex={-1} className="mb-1 text-2xl font-bold text-gray-900 outline-none">
+        {title}
+      </h1>
+      <p className="mb-6 text-sm text-gray-500">{subtitle}</p>
+
+      <form onSubmit={isLast ? createAccount : (e) => { e.preventDefault(); next(); }} noValidate className="space-y-6">
+        {step === 1 ? <StudentDetailsStep form={form} errors={errors} onChange={change} /> : null}
+        {step === 2 ? (
+          <SchoolAddressStep
+            form={form}
+            errors={errors}
+            sameWhatsapp={sameWhatsapp}
+            onSameWhatsapp={changeSameWhatsapp}
+            photo={photo}
+            onPhoto={changePhoto}
+            onChange={change}
+          />
+        ) : null}
+        {step === 3 ? (
+          <AccountStep
+            password={password}
+            confirm={confirm}
+            rules={rules}
+            marketing={marketing}
+            terms={terms}
+            errors={errors}
+            showRules={tried[3]}
+            onPassword={changePassword}
+            onConfirm={changeConfirm}
+            onMarketing={setMarketing}
+            onTerms={changeTerms}
+          />
+        ) : null}
+
+        <div className="flex gap-3 pt-1">
+          {step > 1 ? (
+            <Button type="button" variant="outline" className="h-9 flex-1" onClick={back} disabled={submitting}>
+              Back
+            </Button>
+          ) : null}
+          <Button type="submit" className="h-9 flex-1 bg-[#0f172a] text-white hover:bg-[#1e293b]" disabled={submitting} aria-busy={submitting || undefined}>
+            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+            {isLast ? (submitting ? 'Creating account…' : 'Create account') : 'Next'}
+          </Button>
+        </div>
+      </form>
+
+      <div className="space-y-1 pt-4 text-center text-xs text-gray-400">
+        <p>
+          Already have an account?{' '}
+          <Link href={LOGIN_ROUTE} className="text-gray-500 hover:underline">
+            Sign in
+          </Link>
+        </p>
+        <p>
+          Are you an instructor?{' '}
+          <Link href="/instructor/register" className="text-gray-500 hover:underline">
+            Register here
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }

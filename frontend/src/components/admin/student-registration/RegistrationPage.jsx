@@ -151,7 +151,7 @@ export default function RegistrationPage() {
                 id="reg-firstName"
                 label="First name"
                 required
-                placeholder="Kavindi"
+                placeholder="Thisun"
                 autoComplete="off"
                 maxLength={60}
                 value={form.firstName}
@@ -162,7 +162,7 @@ export default function RegistrationPage() {
                 id="reg-lastName"
                 label="Last name"
                 required
-                placeholder="Dissanayake"
+                placeholder="Jayasinghe"
                 autoComplete="off"
                 maxLength={60}
                 value={form.lastName}
@@ -311,7 +311,7 @@ export default function RegistrationPage() {
                 label="School"
                 required
                 autoComplete="off"
-                placeholder="Mahamaya Girls' College, Kandy"
+                placeholder="Visakha Vidyalaya, Colombo 5"
                 maxLength={100}
                 value={form.school}
                 onChange={(e) => setField('school', e.target.value)}

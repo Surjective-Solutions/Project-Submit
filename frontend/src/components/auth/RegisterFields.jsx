@@ -1,11 +1,10 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import auth from './studentLogin.module.css';
+import s from './studentRegister.module.css';
 
 // Small building blocks of the student sign-up form. Every field's input has the id `sr-<name>`, so the form can
-// move focus to the first field with a problem.
+// move focus to the first field with a problem. They are styled like the sign-in form (studentLogin.module.css).
 
 export const fieldId = (name) => `sr-${name}`;
 
@@ -15,25 +14,31 @@ export function describedBy(name, { error, hint }) {
   return hint ? `${fieldId(name)}-hint` : undefined;
 }
 
+export const inputClass = (error, extra = '') => `${s.input} ${extra} ${error ? s.inputError : ''}`;
+
+export function Required() {
+  return (
+    <span className={s.req} aria-hidden="true">
+      *
+    </span>
+  );
+}
+
 export function Field({ name, label, required, error, hint, children }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={fieldId(name)} className={error ? 'text-destructive' : ''}>
+    <div className={s.field}>
+      <label htmlFor={fieldId(name)} className={`${auth.label} ${error ? s.labelError : ''}`}>
         {label}
-        {required ? (
-          <span className="ml-0.5 text-destructive" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </Label>
+        {required ? <Required /> : null}
+      </label>
       {children}
       {hint && !error ? (
-        <p id={`${fieldId(name)}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${fieldId(name)}-hint`} className={s.hint}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${fieldId(name)}-error`} className="text-xs text-destructive" role="alert">
+        <p id={`${fieldId(name)}-error`} className={s.error} role="alert">
           {error}
         </p>
       ) : null}
@@ -44,13 +49,14 @@ export function Field({ name, label, required, error, hint, children }) {
 export function TextField({ name, label, required, error, hint, value, onChange, ...input }) {
   return (
     <Field name={name} label={label} required={required} error={error} hint={hint}>
-      <Input
+      <input
         id={fieldId(name)}
         name={name}
         value={value}
         onChange={(e) => onChange(name, e.target.value)}
         aria-invalid={!!error}
         aria-describedby={describedBy(name, { error, hint })}
+        className={inputClass(error)}
         {...input}
       />
     </Field>
@@ -61,11 +67,11 @@ export function TextField({ name, label, required, error, hint, value, onChange,
 export function PhoneField({ name, label, required, error, hint, value, onChange }) {
   return (
     <Field name={name} label={label} required={required} error={error} hint={hint}>
-      <div className="flex">
-        <span className="inline-flex select-none items-center rounded-l-lg border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground">
+      <div className={s.phone}>
+        <span className={s.prefix} aria-hidden="true">
           +94
         </span>
-        <Input
+        <input
           id={fieldId(name)}
           name={name}
           type="tel"
@@ -76,33 +82,36 @@ export function PhoneField({ name, label, required, error, hint, value, onChange
           onChange={(e) => onChange(name, e.target.value)}
           aria-invalid={!!error}
           aria-describedby={describedBy(name, { error, hint })}
-          className="rounded-l-none"
+          className={inputClass(error)}
         />
       </div>
     </Field>
   );
 }
 
+// A drop-down. It is the browser's own list, which is easiest to use on a phone.
 export function SelectField({ name, label, required, error, hint, value, onChange, options, placeholder, disabled }) {
   return (
     <Field name={name} label={label} required={required} error={error} hint={hint}>
-      <Select value={value} onValueChange={(next) => onChange(name, next)} disabled={disabled}>
-        <SelectTrigger
-          id={fieldId(name)}
-          className="w-full"
-          aria-invalid={!!error}
-          aria-describedby={describedBy(name, { error, hint })}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <select
+        id={fieldId(name)}
+        name={name}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(name, e.target.value)}
+        aria-invalid={!!error}
+        aria-describedby={describedBy(name, { error, hint })}
+        className={inputClass(error, `${s.select} ${value ? '' : s.selectEmpty}`)}
+      >
+        <option value="" disabled hidden>
+          {placeholder}
+        </option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
     </Field>
   );
 }
@@ -110,23 +119,19 @@ export function SelectField({ name, label, required, error, hint, value, onChang
 // Two choices as radio buttons (gender).
 export function ChoiceField({ name, label, required, error, value, onChange, choices }) {
   return (
-    <div className="space-y-1.5">
-      <span id={`${fieldId(name)}-label`} className={`text-sm font-medium ${error ? 'text-destructive' : ''}`}>
+    <div className={s.field}>
+      <span id={`${fieldId(name)}-label`} className={`${auth.label} ${error ? s.labelError : ''}`}>
         {label}
-        {required ? (
-          <span className="ml-0.5 text-destructive" aria-hidden="true">
-            *
-          </span>
-        ) : null}
+        {required ? <Required /> : null}
       </span>
-      <div role="radiogroup" aria-labelledby={`${fieldId(name)}-label`} aria-invalid={!!error} className="flex gap-2">
+      <div
+        role="radiogroup"
+        aria-labelledby={`${fieldId(name)}-label`}
+        aria-invalid={!!error}
+        className={`${s.choices} ${error ? s.choicesError : ''}`}
+      >
         {choices.map((choice, index) => (
-          <label
-            key={choice}
-            className={`flex h-8 flex-1 cursor-pointer items-center justify-center rounded-lg border text-sm transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 ${
-              value === choice ? 'border-[#0f172a] bg-[#0f172a] text-white' : 'border-input hover:bg-muted'
-            }`}
-          >
+          <label key={choice} className={`${s.choice} ${value === choice ? s.choiceOn : ''}`}>
             <input
               id={index === 0 ? fieldId(name) : undefined}
               type="radio"
@@ -134,14 +139,14 @@ export function ChoiceField({ name, label, required, error, value, onChange, cho
               value={choice}
               checked={value === choice}
               onChange={() => onChange(name, choice)}
-              className="sr-only"
+              className={s.visuallyHidden}
             />
             {choice}
           </label>
         ))}
       </div>
       {error ? (
-        <p id={`${fieldId(name)}-error`} className="text-xs text-destructive" role="alert">
+        <p id={`${fieldId(name)}-error`} className={s.error} role="alert">
           {error}
         </p>
       ) : null}

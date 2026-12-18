@@ -2,15 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { passwordStrength, passwordsMatch } from '@/student-registration/password';
 import { Field, describedBy, fieldId } from './RegisterFields';
 import PasswordRulesList from './PasswordRulesList';
+import auth from './studentLogin.module.css';
+import s from './studentRegister.module.css';
 
 // Step 3: the password and the two consents. `rules` are the eight password rules, worked out by the form.
+// The password boxes are the sign-in form's own (lock icon, show/hide eye).
 export default function AccountStep({
   password,
   confirm,
@@ -30,37 +30,40 @@ export default function AccountStep({
   const matches = passwordsMatch(password, confirm);
 
   return (
-    <div className="space-y-5">
-      <Field name="password" label="Password" required error={errors.password}>
-        <div className="relative">
-          <Input
-            id={fieldId('password')}
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            placeholder="Create a password"
-            value={password}
-            onChange={(e) => onPassword(e.target.value)}
-            aria-invalid={!!errors.password}
-            aria-describedby={`${errors.password ? `${fieldId('password')}-error ` : ''}sr-password-rules`}
-            className="pr-10"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            aria-pressed={showPassword}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-          >
-            {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-          </button>
-        </div>
-      </Field>
-
-      <PasswordRulesList id="sr-password-rules" rules={rules} strength={strength} showUnmet={showRules} />
+    <div className={s.passwordBlock}>
+      <div>
+        <Field name="password" label="Password" required error={errors.password}>
+          <div className={auth.control}>
+            <Lock className={auth.icon} aria-hidden="true" />
+            <input
+              id={fieldId('password')}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="Create a password"
+              value={password}
+              onChange={(e) => onPassword(e.target.value)}
+              aria-invalid={!!errors.password}
+              aria-describedby={`${errors.password ? `${fieldId('password')}-error ` : ''}sr-password-rules`}
+              className={`${s.input} ${s.inputIcon} ${errors.password ? s.inputError : ''}`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              className={auth.eye}
+            >
+              {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+            </button>
+          </div>
+        </Field>
+        <PasswordRulesList id="sr-password-rules" rules={rules} strength={strength} showUnmet={showRules} />
+      </div>
 
       <Field name="confirmPassword" label="Confirm password" required error={errors.confirmPassword}>
-        <div className="relative">
-          <Input
+        <div className={auth.control}>
+          <Lock className={auth.icon} aria-hidden="true" />
+          <input
             id={fieldId('confirmPassword')}
             type={showConfirm ? 'text' : 'password'}
             autoComplete="new-password"
@@ -69,56 +72,56 @@ export default function AccountStep({
             onChange={(e) => onConfirm(e.target.value)}
             aria-invalid={!!errors.confirmPassword}
             aria-describedby={describedBy('confirmPassword', { error: errors.confirmPassword })}
-            className="pr-10"
+            className={`${s.input} ${s.inputIcon} ${errors.confirmPassword ? s.inputError : ''}`}
           />
           <button
             type="button"
             onClick={() => setShowConfirm((v) => !v)}
             aria-label={showConfirm ? 'Hide password' : 'Show password'}
             aria-pressed={showConfirm}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
+            className={auth.eye}
           >
-            {showConfirm ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            {showConfirm ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
           </button>
         </div>
-        <p className="min-h-4 text-xs text-emerald-700" aria-live="polite">
+        <p className={s.match} aria-live="polite">
           {matches && !errors.confirmPassword ? 'Passwords match' : ''}
         </p>
       </Field>
 
-      <div className="flex items-start gap-2.5">
-        <Checkbox id="sr-marketing" checked={marketing} onCheckedChange={(checked) => onMarketing(checked === true)} className="mt-0.5" />
-        <Label htmlFor="sr-marketing" className="cursor-pointer text-sm font-normal leading-relaxed text-gray-500">
+      <div className={s.consents}>
+        <label htmlFor="sr-marketing" className={`${s.checkRow} ${s.checkQuiet}`}>
+          <input id="sr-marketing" type="checkbox" checked={marketing} onChange={(e) => onMarketing(e.target.checked)} />
           I agree to receive promotional materials, updates and offers via SMS, WhatsApp and email.
-        </Label>
-      </div>
+        </label>
 
-      <div className="space-y-1.5">
-        <div className="flex items-start gap-2.5">
-          <Checkbox
-            id={fieldId('termsAccepted')}
-            checked={terms}
-            onCheckedChange={(checked) => onTerms(checked === true)}
-            aria-invalid={!!errors.termsAccepted}
-            aria-describedby={describedBy('termsAccepted', { error: errors.termsAccepted })}
-            className="mt-0.5"
-          />
-          <Label htmlFor={fieldId('termsAccepted')} className="cursor-pointer text-sm font-normal leading-relaxed text-gray-700">
-            I agree to the{' '}
-            <Link href="/terms" className="font-medium text-gray-900 underline">
-              Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/privacy" className="font-medium text-gray-900 underline">
-              Privacy Policy
-            </Link>
-          </Label>
+        <div>
+          <label htmlFor={fieldId('termsAccepted')} className={s.checkRow}>
+            <input
+              id={fieldId('termsAccepted')}
+              type="checkbox"
+              checked={terms}
+              onChange={(e) => onTerms(e.target.checked)}
+              aria-invalid={!!errors.termsAccepted}
+              aria-describedby={describedBy('termsAccepted', { error: errors.termsAccepted })}
+            />
+            <span>
+              I agree to the{' '}
+              <Link href="/terms" className={s.inlineLink}>
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link href="/privacy" className={s.inlineLink}>
+                Privacy Policy
+              </Link>
+            </span>
+          </label>
+          {errors.termsAccepted ? (
+            <p id={`${fieldId('termsAccepted')}-error`} className={s.consentError} role="alert">
+              {errors.termsAccepted}
+            </p>
+          ) : null}
         </div>
-        {errors.termsAccepted ? (
-          <p id={`${fieldId('termsAccepted')}-error`} className="pl-7 text-xs text-destructive" role="alert">
-            {errors.termsAccepted}
-          </p>
-        ) : null}
       </div>
     </div>
   );

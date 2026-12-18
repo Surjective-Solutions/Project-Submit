@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
 import { EMPTY_FORM } from '@/student-registration/constants';
 import { passwordRules, unmetCount } from '@/student-registration/password';
 import { registerStudentSelf } from '@/student-registration/selfRegister';
@@ -16,6 +15,8 @@ import SchoolAddressStep from './SchoolAddressStep';
 import StudentDetailsStep from './StudentDetailsStep';
 import VerifyEmailStep from './VerifyEmailStep';
 import { fieldId } from './RegisterFields';
+import auth from './studentLogin.module.css';
+import s from './studentRegister.module.css';
 
 // Where the student signs in. Change this if the student login page lives somewhere else.
 const LOGIN_ROUTE = '/login';
@@ -123,7 +124,8 @@ export default function StudentRegisterForm() {
       firstRender.current = false;
       return;
     }
-    window.scrollTo?.({ top: 0 });
+    headingRef.current?.closest('[data-auth-scroll]')?.scrollTo?.({ top: 0 }); // the right-hand side scrolls on a desktop
+    window.scrollTo?.({ top: 0 }); // the page scrolls on a phone
     headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
@@ -271,21 +273,21 @@ export default function StudentRegisterForm() {
   const isLast = step === 3;
 
   return (
-    <div className="@container">
-      <div className="mb-4 flex items-center gap-3">
-        <p className="text-xs text-gray-400">Step {step} of 3</p>
-        <div className="flex flex-1 gap-1" aria-hidden="true">
+    <div className={s.body}>
+      <div className={s.progress}>
+        <span className={s.stepLabel}>Step {step} of 3</span>
+        <div className={s.segments} aria-hidden="true">
           {[1, 2, 3].map((number) => (
-            <span key={number} className="h-1 flex-1 rounded-full transition-colors" style={{ backgroundColor: number <= step ? '#0f172a' : '#e2e8f0' }} />
+            <span key={number} className={`${s.segment} ${number <= step ? s.segmentOn : ''}`} />
           ))}
         </div>
       </div>
-      <h1 ref={headingRef} tabIndex={-1} className="mb-1 text-2xl font-bold text-gray-900 outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className={`${auth.display} ${auth.title} ${s.heading}`}>
         {title}
-      </h1>
-      <p className="mb-6 text-sm text-gray-500">{subtitle}</p>
+      </h2>
+      <p className={auth.subtitle}>{subtitle}</p>
 
-      <form onSubmit={isLast ? createAccount : (e) => { e.preventDefault(); next(); }} noValidate className="space-y-6">
+      <form onSubmit={isLast ? createAccount : (e) => { e.preventDefault(); next(); }} noValidate className={s.form}>
         {step === 1 ? <StudentDetailsStep form={form} errors={errors} onChange={change} /> : null}
         {step === 2 ? (
           <SchoolAddressStep
@@ -314,29 +316,38 @@ export default function StudentRegisterForm() {
           />
         ) : null}
 
-        <div className="flex gap-3 pt-1">
+        <div className={s.actions}>
           {step > 1 ? (
-            <Button type="button" variant="outline" className="h-9 flex-1" onClick={back} disabled={submitting}>
+            <button type="button" className={s.btnGhost} onClick={back} disabled={submitting}>
               Back
-            </Button>
+            </button>
           ) : null}
-          <Button type="submit" className="h-9 flex-1 bg-[#0f172a] text-white hover:bg-[#1e293b]" disabled={submitting} aria-busy={submitting || undefined}>
-            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {isLast ? (submitting ? 'Creating account…' : 'Create account') : 'Next'}
-          </Button>
+          <button type="submit" className={auth.btn} disabled={submitting} aria-busy={submitting || undefined}>
+            {submitting ? (
+              <>
+                <Loader2 className={auth.spin} aria-hidden="true" />
+                Creating account…
+              </>
+            ) : (
+              <>
+                {isLast ? 'Create account' : 'Next'}
+                <ArrowRight className={auth.arrow} aria-hidden="true" />
+              </>
+            )}
+          </button>
         </div>
       </form>
 
-      <div className="space-y-1 pt-4 text-center text-xs text-gray-400">
-        <p>
+      <div className={s.footer}>
+        <p className={auth.register} style={{ marginTop: 0 }}>
           Already have an account?{' '}
-          <Link href={LOGIN_ROUTE} className="text-gray-500 hover:underline">
+          <Link href={LOGIN_ROUTE} className={auth.link}>
             Sign in
           </Link>
         </p>
-        <p>
+        <p className={auth.instructor}>
           Are you an instructor?{' '}
-          <Link href="/instructor/register" className="text-gray-500 hover:underline">
+          <Link href="/instructor/register" className={auth.link}>
             Register here
           </Link>
         </p>

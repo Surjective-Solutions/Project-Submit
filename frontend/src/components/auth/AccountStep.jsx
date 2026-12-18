@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { passwordStrength, passwordsMatch } from '@/student-registration/password';
 import { Field, describedBy, fieldId } from './RegisterFields';
@@ -9,21 +8,9 @@ import PasswordRulesList from './PasswordRulesList';
 import auth from './studentLogin.module.css';
 import s from './studentRegister.module.css';
 
-// Step 3: the password and the two consents. `rules` are the eight password rules, worked out by the form.
+// Step 3: the password. `rules` are the password rules shown, worked out by the form.
 // The password boxes are the sign-in form's own (lock icon, show/hide eye).
-export default function AccountStep({
-  password,
-  confirm,
-  rules,
-  marketing,
-  terms,
-  errors,
-  showRules,
-  onPassword,
-  onConfirm,
-  onMarketing,
-  onTerms,
-}) {
+export default function AccountStep({ password, confirm, rules, errors, showRules, onPassword, onConfirm }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const strength = passwordStrength(password, rules);
@@ -88,41 +75,6 @@ export default function AccountStep({
           {matches && !errors.confirmPassword ? 'Passwords match' : ''}
         </p>
       </Field>
-
-      <div className={s.consents}>
-        <label htmlFor="sr-marketing" className={`${s.checkRow} ${s.checkQuiet}`}>
-          <input id="sr-marketing" type="checkbox" checked={marketing} onChange={(e) => onMarketing(e.target.checked)} />
-          I agree to receive promotional materials, updates and offers via SMS, WhatsApp and email.
-        </label>
-
-        <div>
-          <label htmlFor={fieldId('termsAccepted')} className={s.checkRow}>
-            <input
-              id={fieldId('termsAccepted')}
-              type="checkbox"
-              checked={terms}
-              onChange={(e) => onTerms(e.target.checked)}
-              aria-invalid={!!errors.termsAccepted}
-              aria-describedby={describedBy('termsAccepted', { error: errors.termsAccepted })}
-            />
-            <span>
-              I agree to the{' '}
-              <Link href="/terms" className={s.inlineLink}>
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className={s.inlineLink}>
-                Privacy Policy
-              </Link>
-            </span>
-          </label>
-          {errors.termsAccepted ? (
-            <p id={`${fieldId('termsAccepted')}-error`} className={s.consentError} role="alert">
-              {errors.termsAccepted}
-            </p>
-          ) : null}
-        </div>
-      </div>
     </div>
   );
 }

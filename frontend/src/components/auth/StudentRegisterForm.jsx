@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { EMPTY_FORM } from '@/student-registration/constants';
 import { passwordRules, unmetCount } from '@/student-registration/password';
 import { registerStudentSelf } from '@/student-registration/selfRegister';
-import { DOB_MESSAGE, buildPayload, formatPhoneInput, isOrdinaryLevel, normalizePhone, validate } from '@/student-registration/utils';
+import { DOB_MESSAGE, buildPayload, formatPhoneInput, isOrdinaryLevel, validate } from '@/student-registration/utils';
 
 import AccountStep from './AccountStep';
 import SchoolAddressStep from './SchoolAddressStep';
@@ -25,12 +25,12 @@ const LOGIN_ROUTE = '/login';
 // (src/student-registration), so a student can't get in with details an admin would be refused. Three steps, then the
 // account is created and the student confirms their email with a 6-digit code.
 //
-//   1 About you + guardian    2 Address, school, exam, email, photo    3 Password + consents  ->  Verify your email
+//   1 About you + guardian    2 Address, school, exam, email, photo    3 Password  ->  Verify your email
 
 const STEP_FIELDS = {
   1: ['firstName', 'lastName', 'contactNumber', 'dateOfBirth', 'gender', 'guardianName', 'guardianContact'],
   2: ['address', 'city', 'postalCode', 'district', 'grade', 'stream', 'medium', 'examYear', 'school', 'email', 'nic', 'whatsappNumber'],
-  3: ['password', 'confirmPassword', 'termsAccepted'],
+  3: ['password', 'confirmPassword'],
 };
 
 // Which step a field is on, so a refusal from the server can take the student back to it.
@@ -81,8 +81,6 @@ export default function StudentRegisterForm() {
   const [photo, setPhoto] = useState(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [marketing, setMarketing] = useState(false);
-  const [terms, setTerms] = useState(false);
   const [tried, setTried] = useState({ 1: false, 2: false, 3: false }); // a step shows its errors after "Next" was pressed on it
   const [serverErrors, setServerErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -94,17 +92,13 @@ export default function StudentRegisterForm() {
 
   // The rules the admin registration uses, plus the ones only the password step has.
   const formErrors = useMemo(() => inOwnWords(validate(form, { sameWhatsapp })), [form, sameWhatsapp]);
-  const rules = useMemo(
-    () => passwordRules(password, { firstName: form.firstName, lastName: form.lastName, contactDigits: normalizePhone(form.contactNumber) }),
-    [password, form.firstName, form.lastName, form.contactNumber]
-  );
+  const rules = useMemo(() => passwordRules(password), [password]);
   const accountErrors = useMemo(() => {
     const errors = {};
     if (unmetCount(rules) > 0) errors.password = 'The password does not meet the requirements.';
     if (confirm !== password || !confirm) errors.confirmPassword = confirm ? "The two passwords don't match." : 'Confirm your password.';
-    if (!terms) errors.termsAccepted = 'You must accept the Terms of Service and Privacy Policy.';
     return errors;
-  }, [rules, password, confirm, terms]);
+  }, [rules, password, confirm]);
 
   const errors = useMemo(() => {
     const merged = {};
@@ -182,11 +176,6 @@ export default function StudentRegisterForm() {
     clearServerError('confirmPassword');
   }
 
-  function changeTerms(checked) {
-    setTerms(checked);
-    clearServerError('termsAccepted');
-  }
-
   function stepErrors(number) {
     const source = number === 3 ? accountErrors : formErrors;
     return STEP_FIELDS[number].filter((name) => source[name]);
@@ -222,7 +211,7 @@ export default function StudentRegisterForm() {
     setSubmitting(true);
     try {
       const result = await registerStudentSelf(
-        { ...buildPayload(form, { sameWhatsapp }), password, confirmPassword: confirm, marketingConsent: marketing, termsAccepted: terms },
+        { ...buildPayload(form, { sameWhatsapp }), password, confirmPassword: confirm },
         photo
       );
 
@@ -305,14 +294,10 @@ export default function StudentRegisterForm() {
             password={password}
             confirm={confirm}
             rules={rules}
-            marketing={marketing}
-            terms={terms}
             errors={errors}
             showRules={tried[3]}
             onPassword={changePassword}
             onConfirm={changeConfirm}
-            onMarketing={setMarketing}
-            onTerms={changeTerms}
           />
         ) : null}
 

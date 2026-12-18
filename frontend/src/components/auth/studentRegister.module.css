@@ -284,7 +284,7 @@
   border: 0;
 }
 
-/* tick boxes with a sentence beside them */
+/* a tick box with a sentence beside it */
 .checkRow {
   display: flex;
   align-items: flex-start;
@@ -306,34 +306,6 @@
   outline: 3px solid rgba(36, 165, 204, 0.55);
   outline-offset: 2px;
 }
-.checkQuiet {
-  color: var(--muted);
-}
-.inlineLink {
-  color: var(--navy);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.inlineLink:hover {
-  color: var(--indigo);
-}
-.inlineLink:focus-visible {
-  outline: 3px solid rgba(36, 165, 204, 0.55);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-.consents {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.consentError {
-  margin: 0.35rem 0 0 1.7rem;
-  font-size: 0.8125rem;
-  color: #c81e26;
-}
-
 /* ───────────────────────── Profile photo ───────────────────────── */
 
 .photo {
